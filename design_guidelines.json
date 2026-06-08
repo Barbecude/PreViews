@@ -1,0 +1,121 @@
+{
+  "theme": "LIGHT",
+  "archetype": "4 (Swiss & High-Contrast) adapted to Notion-Style Minimalist",
+  "design_philosophy": "Ultra-clean minimalist Notion-style aesthetic. Emphasize focus, content-first document layout, large whitespace, and perfect visual hierarchy. Functional beauty with absolute minimal decoration.",
+  "colors": {
+    "background": {
+      "main": "#FFFFFF",
+      "sidebar": "#F7F7F5",
+      "surface": "#FFFFFF",
+      "surface_hover": "#EBEBEC",
+      "surface_active": "#E9E9E7"
+    },
+    "text": {
+      "primary": "#37352F",
+      "secondary": "#787774",
+      "disabled": "#9B9A97",
+      "placeholder": "#D4D4D2"
+    },
+    "border": {
+      "default": "#E9E9E7",
+      "focus": "#2383E2"
+    },
+    "accent": {
+      "primary": "#37352F",
+      "primary_hover": "#2F2D2A",
+      "blue": "#2383E2",
+      "blue_bg": "#D3E5EF"
+    },
+    "severity": {
+      "high": {
+        "text": "#E03E3E",
+        "bg": "#FBE4E4"
+      },
+      "medium": {
+        "text": "#D9730D",
+        "bg": "#FADEC9"
+      },
+      "low": {
+        "text": "#0F7B6C",
+        "bg": "#DBEDDB"
+      }
+    }
+  },
+  "typography": {
+    "font_family": {
+      "primary": "Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif"
+    },
+    "scale": {
+      "h1": "text-4xl sm:text-5xl font-bold tracking-tight text-[#37352F]",
+      "h2": "text-2xl sm:text-3xl font-semibold tracking-tight text-[#37352F]",
+      "h3": "text-xl font-semibold text-[#37352F]",
+      "body": "text-[15px] leading-relaxed text-[#37352F]",
+      "small": "text-[13px] text-[#787774]"
+    }
+  },
+  "layout": {
+    "sidebar": "w-[240px] h-screen bg-[#F7F7F5] border-r border-[#E9E9E7] flex flex-col fixed left-0 top-0",
+    "main_content": "ml-[240px] min-h-screen bg-[#FFFFFF]",
+    "document_container": "max-w-[900px] mx-auto px-12 sm:px-16 py-16 sm:py-24 w-full",
+    "spacing": "Use p-2 for menu items, p-6 for cards, gap-8 for major sections",
+    "radius": "rounded-[8px]"
+  },
+  "components": {
+    "sidebar_item": "flex items-center gap-2 px-3 py-1.5 text-[14px] text-[#37352F] hover:bg-[#EBEBEC] rounded-[6px] transition-colors cursor-pointer",
+    "button_primary": "bg-[#37352F] text-white px-4 py-2 rounded-[6px] text-[14px] font-medium hover:bg-[#2F2D2A] transition-colors inline-flex items-center justify-center gap-2",
+    "button_secondary": "bg-transparent text-[#37352F] border border-[#E9E9E7] px-4 py-2 rounded-[6px] text-[14px] font-medium hover:bg-[#F7F7F5] transition-colors",
+    "card": "bg-white border border-[#E9E9E7] rounded-[8px] p-6 shadow-sm",
+    "input_title": "w-full text-4xl sm:text-5xl font-bold text-[#37352F] placeholder-[#D4D4D2] border-none outline-none focus:ring-0 bg-transparent resize-none overflow-hidden",
+    "input_body": "w-full text-[15px] leading-relaxed text-[#37352F] placeholder-[#D4D4D2] border-none outline-none focus:ring-0 bg-transparent min-h-[40vh] resize-none",
+    "database_table": "w-full text-left text-[14px]",
+    "database_row": "border-b border-[#E9E9E7] hover:bg-[#F7F7F5] transition-colors group",
+    "database_cell": "py-3 px-2 text-[#37352F]",
+    "database_header": "py-2 px-2 text-[13px] font-medium text-[#787774] border-b border-[#E9E9E7]",
+    "tag": "inline-flex items-center px-2 py-0.5 rounded-[4px] text-[12px] font-medium"
+  },
+  "motion": {
+    "hover": "transition-colors duration-150 ease-in-out",
+    "focus": "transition-shadow duration-150 ease-in-out"
+  },
+  "chart_guidelines": {
+    "library": "Recharts",
+    "style": "Minimalist. No grid lines or very faint horizontal only. Axis lines removed. Tick text small and gray (#787774).",
+    "colors": {
+      "line": "#37352F",
+      "fill": "rgba(55, 53, 47, 0.05)"
+    },
+    "markers": "Use reference dots on the line for critical moments, colored by severity (Red #E03E3E, Orange #D9730D). Use customized Tooltip matching the Notion card style."
+  },
+  "icons": {
+    "library": "lucide-react",
+    "style": "Stroke width 1.5, size 16px to 18px for sidebar, size 24px for major actions. Minimal and clean."
+  },
+  "testing": {
+    "required_attributes": "All interactive elements MUST have data-testid attributes (e.g., data-testid='analyze-submit-button', data-testid='sidebar-new-analysis')."
+  },
+  "media_urls": {
+    "workspace_logo": {
+      "url": "https://images.unsplash.com/photo-1638864616270-64041b699a50?crop=entropy&cs=srgb&fm=jpg&ixid=M3w4NjY2NjV8MHwxfHNlYXJjaHwzfHxtaW5pbWFsJTIwYWJzdHJhY3QlMjBpY29ufGVufDB8fHx8MTc4MDkyNjI5Nnww&ixlib=rb-4.1.0&q=85",
+      "description": "Minimalist black and white abstract icon for the Notion-style workspace logo in the sidebar."
+    },
+    "user_avatar": {
+      "url": "https://images.pexels.com/photos/29995740/pexels-photo-29995740.jpeg?auto=compress&cs=tinysrgb&dpr=2&h=650&w=940",
+      "description": "Professional avatar for the logged-in creator at the bottom or top of the sidebar."
+    },
+    "empty_state_background": {
+      "url": "https://images.unsplash.com/photo-1587522384446-64daf3e2689a?crop=entropy&cs=srgb&fm=jpg&ixid=M3w3NDQ2NDF8MHwxfHNlYXJjaHwxfHxtaW5pbWFsJTIwZGVza3RvcCUyMHdvcmtzcGFjZXxlbnwwfHx8fDE3ODA5MjYyOTZ8MA&ixlib=rb-4.1.0&q=85",
+      "description": "Clean desk workspace for a subtle empty state visual if required."
+    }
+  },
+  "instructions_to_main_agent": [
+    "Strictly follow the Notion aesthetic: Use the specified exact hex codes (#FFFFFF, #F7F7F5, #37352F, #E9E9E7).",
+    "Implement the left sidebar fixed to the left, and the main content area taking the remaining width. Use 'w-[240px]' for sidebar.",
+    "The main input area should look like a blank document. NO visible borders on the textarea or input. The title should be massive (text-4xl or 5xl) and body text should feel like a page.",
+    "Use standard Lucide icons matching Notion's style (Search, Clock, Plus, Settings, FileText).",
+    "For the Results dashboard, render it below the input seamlessly like Notion blocks, or transition to a results page with the same document wrapper.",
+    "Data tables must mimic Notion's database tables: horizontal dividers only (#E9E9E7), no vertical dividers, subtle gray header text.",
+    "The Chart (Recharts) must be entirely minimalist. Strip out background grids, use #37352F for the main line stroke, and use custom dots to indicate drop-off markers.",
+    "Include 'data-testid' on all interactive elements (buttons, inputs, tabs).",
+    "Use 'Inter' font throughout the app to match the requested aesthetic."
+  ]
+}
