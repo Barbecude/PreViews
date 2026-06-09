@@ -61,7 +61,7 @@ export default function RetentionChart({ data = [], criticalMoments = [] }) {
       className="w-full bg-white border border-[#E9E9E7] rounded-[8px] p-5"
     >
       <div className="flex items-baseline justify-between mb-3">
-        <h3 className="text-[15px] font-semibold text-[#37352F]">Predicted retention curve</h3>
+        <h3 className="text-[15px] font-semibold text-[#37352F]">Retention curve <span className="text-[12px] font-normal text-[#9B9A97]">· directional estimate</span></h3>
         <div className="text-[12px] text-[#787774]">Time axis in mm:ss</div>
       </div>
       <div style={{ width: "100%", height: 280 }}>

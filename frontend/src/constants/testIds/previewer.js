@@ -1,35 +1,58 @@
-// Test IDs for PreViewers app
+// PreViewers app test IDs
 
-export const SIDEBAR = {
-  workspaceLogo: "sidebar-workspace-logo",
-  searchInput: "sidebar-search-input",
-  navHome: "sidebar-nav-home",
-  navNewAnalysis: "sidebar-nav-new-analysis",
-  navHistory: "sidebar-nav-history",
-  navDocs: "sidebar-nav-docs",
-  collapseButton: "sidebar-collapse-button",
-  favoriteItem: "sidebar-favorite-item",
-  privateItem: "sidebar-private-item",
+export const NAV = {
+  logo: "nav-logo",
+  loginButton: "nav-login-button",
+  logoutButton: "nav-logout-button",
+  userAvatar: "nav-user-avatar",
+  pricingLink: "nav-pricing-link",
+};
+
+export const HERO = {
+  ctaPrimary: "hero-cta-primary",
+  ctaSecondary: "hero-cta-secondary",
 };
 
 export const ANALYZER = {
-  modeScript: "analyzer-mode-script",
-  modeVideo: "analyzer-mode-video",
+  // tabs
+  tabScript: "analyzer-tab-script",
+  tabVideo: "analyzer-tab-video",
+  tabProject: "analyzer-tab-project",
+  tabYoutube: "analyzer-tab-youtube",
+  // common
   titleInput: "analyzer-title-input",
-  scriptTextarea: "analyzer-script-textarea",
-  contextTextarea: "analyzer-context-textarea",
-  videoFileInput: "analyzer-video-file-input",
-  videoDropzone: "analyzer-video-dropzone",
-  removeVideoButton: "analyzer-remove-video-button",
+  contextInput: "analyzer-context-input",
   submitButton: "analyzer-submit-button",
   resetButton: "analyzer-reset-button",
-  transcriptPreview: "analyzer-transcript-preview",
-  transcriptToggle: "analyzer-transcript-toggle",
   errorAlert: "analyzer-error-alert",
   loadingState: "analyzer-loading-state",
+  scriptTextarea: "analyzer-script-textarea",
+  loadExample: "analyzer-load-example",
+  scriptStats: "analyzer-script-stats",
+  // video
+  videoDropzone: "analyzer-video-dropzone",
+  videoFileInput: "analyzer-video-file-input",
+  removeVideoButton: "analyzer-remove-video-button",
+  transcriptPreview: "analyzer-transcript-preview",
+  transcriptToggle: "analyzer-transcript-toggle",
+  // project
+  projectDropzone: "analyzer-project-dropzone",
+  projectFileInput: "analyzer-project-file-input",
+  removeProjectButton: "analyzer-remove-project-button",
+  // youtube
+  youtubeInput: "analyzer-youtube-input",
+  youtubeConnectButton: "analyzer-youtube-connect-button",
+  youtubeDisconnectButton: "analyzer-youtube-disconnect-button",
+  useChannelToggle: "analyzer-use-channel-toggle",
 };
 
 export const RESULTS = {
+  riskScore: "results-risk-score",
+  subScores: "results-sub-scores",
+  hookScore: "results-hook-score",
+  pacingScore: "results-pacing-score",
+  curiosityScore: "results-curiosity-score",
+  boredomScore: "results-boredom-score",
   overallScore: "results-overall-score",
   first30s: "results-first-30s",
   avgDuration: "results-avg-duration",
@@ -44,5 +67,13 @@ export const RESULTS = {
   sectionsTable: "results-sections-table",
   recommendationsList: "results-recommendations-list",
   recommendationItem: "results-recommendation-item",
-  recommendationsToggle: "results-recommendations-toggle",
+  qualitativeFindings: "results-qualitative-findings",
+  analyzeAnother: "results-analyze-another",
+};
+
+export const PRICING = {
+  section: "pricing-section",
+  waitlistInput: "pricing-waitlist-input",
+  waitlistSubmit: "pricing-waitlist-submit",
+  waitlistSuccess: "pricing-waitlist-success",
 };
