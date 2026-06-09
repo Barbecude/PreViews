@@ -1,19 +1,39 @@
-// Safe response readers — fix for "body stream already read"
-// Always read the body as text first, then parse. Never call resp.json() twice.
+// Safe response readers — bulletproof against "body stream already read" issues.
+// Single read of resp.text(), wrapped in try/catch, AbortController support, body once.
+
+const inFlight = new Map(); // url → AbortController (for per-URL deduplication)
 
 export async function readResponse(resp) {
-  const text = await resp.text();
-  let data = null;
+  let text = "";
   try {
-    data = text ? JSON.parse(text) : null;
-  } catch {
-    data = { _raw: text };
+    text = await resp.text();
+  } catch (e) {
+    const err = new Error(
+      `Could not read server response (${resp.status} ${resp.statusText || ""}). Please retry.`
+    );
+    err.status = resp.status;
+    err.cause = e;
+    throw err;
   }
+
+  let data = null;
+  if (text) {
+    try {
+      data = JSON.parse(text);
+    } catch {
+      data = { _raw: text };
+    }
+  }
+
   if (!resp.ok) {
-    const detail =
-      (data && (data.detail || data.error || data._raw)) ||
-      `Request failed (${resp.status})`;
-    const err = new Error(typeof detail === "string" ? detail : JSON.stringify(detail));
+    let detail = null;
+    if (data && typeof data === "object") {
+      detail = data.detail || data.error || data.message || data._raw;
+    }
+    if (!detail || typeof detail !== "string") {
+      detail = `Request failed (${resp.status})`;
+    }
+    const err = new Error(detail);
     err.status = resp.status;
     err.body = data;
     throw err;
@@ -21,32 +41,65 @@ export async function readResponse(resp) {
   return data;
 }
 
+function abortPrevious(url) {
+  const prev = inFlight.get(url);
+  if (prev) {
+    try {
+      prev.abort();
+    } catch {
+      /* ignore */
+    }
+  }
+  const next = new AbortController();
+  inFlight.set(url, next);
+  return next;
+}
+
+function clearInFlight(url, controller) {
+  if (inFlight.get(url) === controller) inFlight.delete(url);
+}
+
 export async function postJson(url, body, opts = {}) {
-  const resp = await fetch(url, {
-    method: "POST",
-    headers: { "Content-Type": "application/json", ...(opts.headers || {}) },
-    body: JSON.stringify(body),
-    credentials: "include",
-    ...opts,
-  });
-  return readResponse(resp);
+  const ctrl = opts.signal ? null : abortPrevious(url);
+  const signal = opts.signal || ctrl?.signal;
+  try {
+    const resp = await fetch(url, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", ...(opts.headers || {}) },
+      body: JSON.stringify(body),
+      credentials: "include",
+      signal,
+      ...opts,
+    });
+    return await readResponse(resp);
+  } finally {
+    if (ctrl) clearInFlight(url, ctrl);
+  }
 }
 
 export async function getJson(url, opts = {}) {
-  const resp = await fetch(url, {
-    method: "GET",
-    credentials: "include",
-    ...opts,
-  });
-  return readResponse(resp);
+  const ctrl = opts.signal ? null : abortPrevious(url);
+  const signal = opts.signal || ctrl?.signal;
+  try {
+    const resp = await fetch(url, {
+      method: "GET",
+      credentials: "include",
+      signal,
+      ...opts,
+    });
+    return await readResponse(resp);
+  } finally {
+    if (ctrl) clearInFlight(url, ctrl);
+  }
 }
 
 export async function postFormData(url, formData, opts = {}) {
+  // Form uploads — do NOT abort previous for these (user expects each upload to complete)
   const resp = await fetch(url, {
     method: "POST",
     body: formData,
     credentials: "include",
     ...opts,
   });
-  return readResponse(resp);
+  return await readResponse(resp);
 }
