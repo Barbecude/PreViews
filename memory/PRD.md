@@ -1,56 +1,60 @@
 # PreViewers - Product Requirements Doc
 
 ## Original Problem Statement
-Build PreViewers: a pre-upload YouTube retention predictor. Creators paste a script (or upload a video file) and receive an AI-generated retention prediction *before* they upload. The app simulates how a virtual audience would behave — predicting drop-off timestamps, severity, and fixes.
+PreViewers: a pre-upload YouTube retention predictor. Creators paste a script, upload a video, drop an editor project file (XML/EDL), or connect their YouTube channel and receive an AI-generated retention forecast *before* upload.
 
-User chose: React + FastAPI + MongoDB (instead of Next.js), Claude Sonnet 4.5 (`claude-sonnet-4-5-20250929`) via Emergent Universal LLM key, OpenAI Whisper via same key for transcription, session-only persistence, Notion-style minimalist UI.
+User choices: React + FastAPI + MongoDB. Claude Sonnet 4.5 + Whisper via Emergent Universal LLM key. Notion-style minimalist aesthetic. v2 rebuild reframed for honesty (Risk Score + qualitative findings, retention curve marked as directional estimate).
 
-## Architecture (v1, 2026-02-08)
-- **Backend** (`/app/backend/server.py`, FastAPI):
-  - `GET /api/` — health
-  - `POST /api/analyze` — script text → Claude → RetentionAnalysis JSON
-  - `POST /api/transcribe` — video/audio file (≤25MB) → Whisper verbose_json transcript + 6 sampled frames (ffmpeg) returned as base64 JPEG
-  - `POST /api/analyze_with_visual` — script + frames → Claude vision call → RetentionAnalysis (visual energy informed)
-  - Emergent integrations: `emergentintegrations.llm.chat.LlmChat` (Claude), `emergentintegrations.llm.openai.speech_to_text.OpenAISpeechToText` (Whisper).
-  - ffmpeg installed system-wide for frame extraction.
-- **Frontend** (CRA React, `/app/frontend/src`):
-  - `Sidebar` collapsible Notion-style navigation
-  - `HomeView` empty/landing state with CTA + history
-  - `InputPanel` script/video tabs, drag-drop file upload, transcript preview
-  - `ScoreSummary`, `RetentionChart` (Recharts area chart + reference dots), `CriticalMoments` (severity filters), `SectionScores` (Notion-style table), `RecommendationList`
-  - Session-only history (in-memory state).
+## v2 Architecture (2026-02-09)
+- **Backend** (`/app/backend/`):
+  - `server.py` — FastAPI routes (`/api/auth/*`, `/api/analyze`, `/api/analyze_with_visual`, `/api/transcribe`, `/api/parse_project`, `/api/analyze_project`, `/api/youtube/*`, `/api/waitlist`, `/api/analyses`)
+  - `project_parser.py` — real parsers for Premiere XML / FCPX / DaVinci XML / EDL. Returns cut points, shot lengths, hook density, pacing changes.
+  - `youtube_client.py` — public YouTube Data API v3 client. Requires `YOUTUBE_API_KEY` env (gracefully returns 503 with instructions if unset).
+- **Frontend** (`/app/frontend/src/`):
+  - Single-page landing+app hybrid (sidebar removed)
+  - `TopNav` + `Hero` + `HowItWorks` + `InputSection` (4 tabs) + Results + `PricingSection` + `Footer`
+  - React Query for auth + YouTube profile (avoids lint pitfalls and gives free cache)
+  - Safe `readResponse(resp)` helper in `lib/http.js` — fixes "body stream already read"
+- **Auth**: Emergent-managed Google Auth via `/api/auth/session` (exchanges X-Session-ID for httponly cookie).
+- **Persistence**: Authed users have analyses saved to `db.analyses`; YouTube channel profile cached in `db.channel_profiles`; waitlist in `db.waitlist`.
 
 ## User Persona
-- YouTube creators (1k–500k subs) who want signal before upload, not weeks of analytics later.
+- YouTube creators (1k–500k subs) who want signal before upload AND don't want to be lied to by an AI claiming "72% retention" with no evidence.
 
-## Core Requirements (static)
-- Retention curve must start at 100% at t=0
-- Critical moments with severity high/medium/low and actionable suggestions
-- Section breakdown (Hook / Intro / Main / CTA)
-- Priority-sorted recommendations with impact tags
-- Summary verdict paragraph
+## Core Requirements (v2)
+- **Risk Score (0-10)** is the headline output, not a retention percentage
+- Sub-scores 0-100: hook, pacing, curiosity, boredom (lower=better)
+- Retention curve labeled "directional estimate" (never claimed as precise)
+- Qualitative findings as plain-language bullets ("Hook too slow", "35% likely bored at 1:20")
+- Section breakdown + priority-sorted recommendations
+- Honest summary paragraph that acknowledges uncertainty
 
-## What's been implemented (2026-02-08)
-- ✅ All 4 API endpoints, real Claude Sonnet 4.5 calls, real Whisper, frame extraction via ffmpeg
-- ✅ Notion-style UI: collapsible sidebar, document editor input, results dashboard
-- ✅ Drag-and-drop video upload + auto-transcription + transcript preview
-- ✅ Recharts retention curve with severity-colored markers
-- ✅ Critical moments filterable by severity
-- ✅ Recommendations expand/collapse if >5
-- ✅ Session history with sidebar entries
-- ✅ Testing agent: 7/7 backend pytest pass, full E2E frontend pass
+## v2 — What's been implemented (2026-02-09)
+- ✅ 4 input methods: paste script, upload video (Whisper + frames), editor file (XML/EDL parsers), connect YouTube
+- ✅ Sidebar removed; single-page landing+app hybrid
+- ✅ Risk Score donut + 4 sub-score cards + curve marked directional
+- ✅ Emergent Google Auth wired (sign-in, /auth/me, /auth/session, /auth/logout, cookie-based)
+- ✅ YouTube Data API v3 integration (channel + 25 videos + derived profile; graceful 503 if no API key)
+- ✅ Premiere XML / FCPX / DaVinci XML / EDL real parsers (record-time offset normalized in EDL)
+- ✅ Pricing section with Free + Premium "Coming soon" waitlist
+- ✅ "body stream already read" fixed via single-read safe response helper
+- ✅ Script limit raised from 50k → 200k chars (~30k words, ~3-hour videos)
+- ✅ Word count, est duration, speaking pace live preview in script tab
+- ✅ Example script presets (tech tutorial / story vlog / listicle)
+- ✅ Testing: 18/18 backend pytest pass + full frontend E2E pass
 
 ## Prioritized backlog
-- P0 (already done) — script analyze, video upload + transcribe + analyze, retention chart, critical moments, sections, recommendations
-- P1 — Persist analyses to MongoDB so users can revisit (currently session-only)
-- P1 — A/B compare two scripts side-by-side (v2 in original spec)
-- P1 — Multilingual support (v2)
-- P2 — User accounts (Emergent Google Auth)
-- P2 — Export analysis as PDF / shareable link
-- P2 — Thumbnail analysis (vision call on uploaded thumbnail)
-- P2 — Real YouTube API integration to compare prediction vs actual retention after upload
+- P1 — Wire Stripe (test key already available in env) to convert "Coming soon" Premium into paid
+- P1 — Save unauth analyses to localStorage so refresh doesn't lose them
+- P1 — YouTube Analytics API OAuth (currently public data only — Analytics needs verified OAuth which takes weeks)
+- P2 — Thumbnail upload + scoring (vision call on thumbnail)
+- P2 — Title scoring vs creator baseline (already partially implemented via top_title_keywords)
+- P2 — A/B compare two scripts side-by-side
+- P2 — Export analysis as PDF / shareable public link
+- P3 — Team collaboration / multi-user workspaces
+- P3 — Multilingual support
 
 ## Next tasks
-- Wire MongoDB persistence (analyses collection) when user wants to keep history beyond a session
-- Add export/share so creators can hand the analysis to their editor
-- Optional: stream Claude tokens via SSE for a faster perceived response
+- Add YOUTUBE_API_KEY to .env when user provides one (free from Google Cloud Console)
+- Convert Premium waitlist → Stripe paid plan when user is ready
+- Add shareable link feature (`/share/:id`) so creators can hand reports to editors
