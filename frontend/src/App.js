@@ -1,10 +1,9 @@
-import React, { useCallback, useRef, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import { BrowserRouter } from "react-router-dom";
 import { Toaster } from "sonner";
+import { toast } from "sonner";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import TopNav from "@/components/TopNav";
-import Hero from "@/components/Hero";
-import HowItWorks from "@/components/HowItWorks";
 import InputSection from "@/components/InputSection";
 import RiskScore from "@/components/RiskScore";
 import SubScores from "@/components/SubScores";
@@ -16,11 +15,9 @@ import PricingSection from "@/components/PricingSection";
 import Footer from "@/components/Footer";
 import AuthCallback from "@/components/AuthCallback";
 import { RotateCcw, Sparkles } from "lucide-react";
-import { getJson, postJson } from "@/lib/http";
+import { getJson, postJson, BACKEND } from "@/lib/http";
 import { RESULTS } from "@/constants/testIds";
 import "@/App.css";
-
-const BACKEND_URL = process.env.REACT_APP_BACKEND_URL;
 
 function PreViewersApp() {
   const queryClient = useQueryClient();
@@ -36,7 +33,7 @@ function PreViewersApp() {
     queryKey: ["auth-me"],
     queryFn: async () => {
       try {
-        return await getJson(`${BACKEND_URL}/api/auth/me`);
+        return await getJson(`${BACKEND}/api/auth/me`);
       } catch {
         return null;
       }
@@ -46,21 +43,43 @@ function PreViewersApp() {
     staleTime: 60_000,
   });
 
-  const handleLogin = () => {
-    // REMINDER: DO NOT HARDCODE THE URL, OR ADD ANY FALLBACKS OR REDIRECT URLS, THIS BREAKS THE AUTH
-    const redirectUrl = window.location.origin + "/";
-    window.location.href = `https://auth.emergentagent.com/?redirect=${encodeURIComponent(redirectUrl)}`;
-  };
-
   const handleLogout = async () => {
     try {
-      await postJson(`${BACKEND_URL}/api/auth/logout`, {});
+      await postJson(`${BACKEND}/api/auth/logout`, {});
     } catch {
       /* ignore */
     }
     queryClient.setQueryData(["auth-me"], null);
     queryClient.invalidateQueries({ queryKey: ["youtube-profile"] });
   };
+
+  // -------- YouTube OAuth callback handling ---------
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const ytOAuth = params.get("yt_oauth");
+    if (ytOAuth) {
+      // Clean up the URL
+      const url = new URL(window.location);
+      url.searchParams.delete("yt_oauth");
+      url.searchParams.delete("reason");
+      window.history.replaceState({}, "", url.pathname + url.hash);
+
+      if (ytOAuth === "success") {
+        toast.success("YouTube connected!", {
+          description: "Your retention curves and CTR data are now available.",
+          duration: 5000,
+        });
+        queryClient.invalidateQueries({ queryKey: ["youtube-profile"] });
+        queryClient.invalidateQueries({ queryKey: ["auth-me"] });
+      } else {
+        const reason = params.get("reason") || "unknown";
+        toast.error("YouTube OAuth failed", {
+          description: `Could not connect your channel: ${reason}`,
+          duration: 6000,
+        });
+      }
+    }
+  }, [queryClient]);
 
   const scrollTo = useCallback((target) => {
     if (target === "top") {
@@ -95,43 +114,36 @@ function PreViewersApp() {
   }
 
   return (
-    <div className="min-h-screen bg-white">
+    <div className="min-h-screen bg-[#0f0f0f] text-[#f1f1f1]">
       <TopNav
         user={user || null}
-        onLogin={handleLogin}
         onLogout={handleLogout}
         onScrollTo={scrollTo}
       />
 
-      <Hero onPrimary={() => scrollTo("analyze")} />
-
-      <div id="how">
-        <HowItWorks />
-      </div>
-
+      {/* Go straight into the app — no hero, no scrolling */}
       <div ref={inputRef}>
         <InputSection
           user={user || null}
           onResult={onResult}
-          onRequireLogin={handleLogin}
         />
       </div>
 
       {result && (
-        <section ref={resultRef} className="bg-white border-t border-[#EBEBEC]">
+        <section ref={resultRef} className="bg-[#0f0f0f] border-t border-[#3f3f3f]">
           <div className="max-w-[900px] mx-auto px-6 sm:px-10 py-14 sm:py-20 space-y-6">
             <div className="flex items-start justify-between gap-4">
               <div className="min-w-0">
-                <div className="flex items-center gap-2 text-[12px] text-[#9B9A97] mb-1">
-                  <Sparkles size={12} />
-                  <span>Analysis result · method: {result.method}</span>
+                <div className="flex items-center gap-2 text-[12px] text-[#aaaaaa] mb-1">
+                  <Sparkles size={12} className="text-[#3EA6FF]" />
+                  <span>Analysis result · signals: {result.method}</span>
                 </div>
-                <h1 className="text-2xl sm:text-3xl font-bold text-[#37352F] truncate">{result.title}</h1>
+                <h1 className="text-2xl sm:text-3xl font-bold text-[#f1f1f1] truncate">{result.title}</h1>
               </div>
               <button
                 data-testid={RESULTS.analyzeAnother}
                 onClick={reset}
-                className="inline-flex items-center gap-2 bg-[#37352F] text-white px-3 py-1.5 rounded-[6px] text-[13px] font-medium hover:bg-[#2F2D2A] transition-colors shrink-0"
+                className="inline-flex items-center gap-2 bg-[#282828] text-[#f1f1f1] border border-[#3f3f3f] px-3 py-1.5 rounded-[6px] text-[13px] font-bold hover:bg-[#3f3f3f] transition-colors shrink-0"
               >
                 <RotateCcw size={13} />
                 Analyze another

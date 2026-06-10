@@ -3,13 +3,28 @@
 
 const inFlight = new Map(); // url → AbortController (for per-URL deduplication)
 
+/**
+ * Resolve the backend base URL. In order of priority:
+ * 1. REACT_APP_BACKEND_URL env var (set at build time)
+ * 2. Same origin as the frontend (for co-hosted setups)
+ */
+function getBackendUrl() {
+  const env = process.env.REACT_APP_BACKEND_URL;
+  if (env && env !== "undefined") return env.replace(/\/+$/, "");
+  // Fallback for local MVP: assume backend is running on port 8000
+  return "http://localhost:8000";
+}
+
+export const BACKEND = getBackendUrl();
+
 export async function readResponse(resp) {
   let text = "";
   try {
     text = await resp.text();
   } catch (e) {
+    // Body unreadable — likely CORS block on error response or aborted request
     const err = new Error(
-      `Could not read server response (${resp.status} ${resp.statusText || ""}). Please retry.`
+      `Server error (${resp.status}). The backend at ${resp.url || "unknown"} may be unreachable. Please retry.`
     );
     err.status = resp.status;
     err.cause = e;
@@ -69,7 +84,6 @@ export async function postJson(url, body, opts = {}) {
       body: JSON.stringify(body),
       credentials: "include",
       signal,
-      ...opts,
     });
     return await readResponse(resp);
   } finally {
@@ -85,7 +99,6 @@ export async function getJson(url, opts = {}) {
       method: "GET",
       credentials: "include",
       signal,
-      ...opts,
     });
     return await readResponse(resp);
   } finally {
@@ -99,7 +112,6 @@ export async function postFormData(url, formData, opts = {}) {
     method: "POST",
     body: formData,
     credentials: "include",
-    ...opts,
   });
   return await readResponse(resp);
 }

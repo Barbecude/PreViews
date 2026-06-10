@@ -15,9 +15,9 @@ import {
 import { RESULTS } from "@/constants/testIds";
 
 const SEVERITY_COLOR = {
-  high: "#E03E3E",
-  medium: "#D9730D",
-  low: "#2383E2",
+  high: "#FF0000",
+  medium: "#E09033",
+  low: "#3EA6FF",
 };
 
 const fmt = (s) => {
@@ -30,10 +30,10 @@ const CustomTooltip = ({ active, payload }) => {
   if (!active || !payload || !payload.length) return null;
   const p = payload[0].payload;
   return (
-    <div className="rounded-[6px] border border-[#E9E9E7] bg-white shadow-sm px-3 py-2 text-[12px]">
-      <div className="text-[#787774]">{fmt(p.time_seconds)}</div>
-      <div className="font-medium text-[#37352F]">{p.retention_percent}% retention</div>
-      {p.label && <div className="text-[11px] text-[#787774] mt-0.5">{p.label}</div>}
+    <div className="rounded-[6px] border border-[#3f3f3f] bg-[#282828] shadow-[0_4px_12px_rgba(0,0,0,0.8)] px-3 py-2 text-[12px]">
+      <div className="text-[#aaaaaa]">{fmt(p.time_seconds)}</div>
+      <div className="font-bold text-[#f1f1f1]">{p.retention_percent}% retention</div>
+      {p.label && <div className="text-[11px] text-[#aaaaaa] mt-0.5">{p.label}</div>}
     </div>
   );
 };
@@ -58,22 +58,22 @@ export default function RetentionChart({ data = [], criticalMoments = [] }) {
   return (
     <div
       data-testid={RESULTS.chartContainer}
-      className="w-full bg-white border border-[#E9E9E7] rounded-[8px] p-5"
+      className="w-full bg-[#1f1f1f] border border-[#3f3f3f] rounded-[8px] p-5"
     >
       <div className="flex items-baseline justify-between mb-3">
-        <h3 className="text-[15px] font-semibold text-[#37352F]">Retention curve <span className="text-[12px] font-normal text-[#9B9A97]">· directional estimate</span></h3>
-        <div className="text-[12px] text-[#787774]">Time axis in mm:ss</div>
+        <h3 className="text-[15px] font-bold text-[#f1f1f1]">Retention curve <span className="text-[12px] font-normal text-[#aaaaaa]">· directional estimate</span></h3>
+        <div className="text-[12px] text-[#aaaaaa]">Time axis in mm:ss</div>
       </div>
       <div style={{ width: "100%", height: 280 }}>
         <ResponsiveContainer>
           <AreaChart data={safeData} margin={{ top: 12, right: 16, left: -8, bottom: 0 }}>
             <defs>
               <linearGradient id="retentionFill" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0%" stopColor="#37352F" stopOpacity={0.10} />
-                <stop offset="100%" stopColor="#37352F" stopOpacity={0} />
+                <stop offset="0%" stopColor="#3EA6FF" stopOpacity={0.15} />
+                <stop offset="100%" stopColor="#3EA6FF" stopOpacity={0} />
               </linearGradient>
             </defs>
-            <CartesianGrid stroke="#F3F3F1" strokeDasharray="0" vertical={false} />
+            <CartesianGrid stroke="#3f3f3f" strokeDasharray="0" vertical={false} />
             <XAxis
               dataKey="time_seconds"
               type="number"
@@ -82,6 +82,7 @@ export default function RetentionChart({ data = [], criticalMoments = [] }) {
               tickFormatter={(v) => fmt(v)}
               tickLine={false}
               axisLine={false}
+              stroke="#aaaaaa"
             />
             <YAxis
               domain={[0, 100]}
@@ -90,25 +91,26 @@ export default function RetentionChart({ data = [], criticalMoments = [] }) {
               tickLine={false}
               axisLine={false}
               width={42}
+              stroke="#aaaaaa"
             />
             <Tooltip content={<CustomTooltip />} />
             <Area
               type="monotone"
               dataKey="retention_percent"
-              stroke="#37352F"
-              strokeWidth={2}
+              stroke="#3EA6FF"
+              strokeWidth={3}
               fill="url(#retentionFill)"
               dot={false}
-              activeDot={{ r: 4, stroke: "#37352F", fill: "#fff", strokeWidth: 1.5 }}
+              activeDot={{ r: 5, stroke: "#3EA6FF", fill: "#0f0f0f", strokeWidth: 2 }}
               isAnimationActive
             />
             {criticalMoments.map((m, i) => (
               <ReferenceLine
                 key={`ref-${i}`}
                 x={m.timestamp_seconds}
-                stroke={SEVERITY_COLOR[m.severity] || "#787774"}
+                stroke={SEVERITY_COLOR[m.severity] || "#aaaaaa"}
                 strokeDasharray="2 3"
-                strokeOpacity={0.5}
+                strokeOpacity={0.8}
               />
             ))}
             {criticalMoments.map((m, i) => (
@@ -116,7 +118,6 @@ export default function RetentionChart({ data = [], criticalMoments = [] }) {
                 key={`dot-${i}`}
                 x={m.timestamp_seconds}
                 y={(() => {
-                  // find nearest retention point
                   const near = safeData.reduce((acc, p) =>
                     Math.abs(p.time_seconds - m.timestamp_seconds) < Math.abs(acc.time_seconds - m.timestamp_seconds)
                       ? p
@@ -125,8 +126,8 @@ export default function RetentionChart({ data = [], criticalMoments = [] }) {
                   return near?.retention_percent ?? 50;
                 })()}
                 r={5}
-                fill={SEVERITY_COLOR[m.severity] || "#787774"}
-                stroke="#fff"
+                fill={SEVERITY_COLOR[m.severity] || "#aaaaaa"}
+                stroke="#0f0f0f"
                 strokeWidth={2}
                 ifOverflow="extendDomain"
               />
@@ -135,15 +136,15 @@ export default function RetentionChart({ data = [], criticalMoments = [] }) {
         </ResponsiveContainer>
       </div>
 
-      <div className="flex flex-wrap items-center gap-4 mt-3 pt-3 border-t border-[#F3F3F1]">
-        <div className="flex items-center gap-1.5 text-[12px] text-[#787774]">
-          <span className="w-2 h-2 rounded-full bg-[#E03E3E]" /> High severity
+      <div className="flex flex-wrap items-center gap-4 mt-3 pt-3 border-t border-[#3f3f3f]">
+        <div className="flex items-center gap-1.5 text-[12px] text-[#aaaaaa]">
+          <span className="w-2.5 h-2.5 rounded-full bg-[#FF0000]" /> High severity
         </div>
-        <div className="flex items-center gap-1.5 text-[12px] text-[#787774]">
-          <span className="w-2 h-2 rounded-full bg-[#D9730D]" /> Medium
+        <div className="flex items-center gap-1.5 text-[12px] text-[#aaaaaa]">
+          <span className="w-2.5 h-2.5 rounded-full bg-[#E09033]" /> Medium
         </div>
-        <div className="flex items-center gap-1.5 text-[12px] text-[#787774]">
-          <span className="w-2 h-2 rounded-full bg-[#2383E2]" /> Low
+        <div className="flex items-center gap-1.5 text-[12px] text-[#aaaaaa]">
+          <span className="w-2.5 h-2.5 rounded-full bg-[#3EA6FF]" /> Low
         </div>
       </div>
     </div>

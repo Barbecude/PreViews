@@ -9,13 +9,13 @@ const fmt = (s) => {
 
 const ScoreBar = ({ score }) => {
   const tone =
-    score >= 75 ? "#0F7B6C" : score >= 50 ? "#D9730D" : "#E03E3E";
+    score >= 75 ? "#4CAF50" : score >= 50 ? "#E09033" : "#FF0000";
   return (
     <div className="flex items-center gap-2 min-w-[120px]">
-      <div className="flex-1 h-1.5 rounded-full bg-[#F3F3F1] overflow-hidden">
+      <div className="flex-1 h-1.5 rounded-full bg-[#3f3f3f] overflow-hidden">
         <div className="h-full rounded-full" style={{ width: `${score}%`, background: tone }} />
       </div>
-      <span className="text-[12px] text-[#37352F] tabular-nums w-8 text-right">{score}</span>
+      <span className="text-[12px] text-[#f1f1f1] tabular-nums w-8 text-right font-bold">{score}</span>
     </div>
   );
 };
@@ -23,29 +23,29 @@ const ScoreBar = ({ score }) => {
 export default function SectionScores({ sections = [] }) {
   if (!sections.length) return null;
   return (
-    <div className="bg-white border border-[#E9E9E7] rounded-[8px] p-5">
-      <h3 className="text-[15px] font-semibold text-[#37352F] mb-3">Section breakdown</h3>
+    <div className="bg-[#1f1f1f] border border-[#3f3f3f] rounded-[8px] p-5">
+      <h3 className="text-[15px] font-bold text-[#f1f1f1] mb-3">Section breakdown</h3>
       <div className="overflow-x-auto">
         <table data-testid={RESULTS.sectionsTable} className="w-full text-left text-[14px]">
           <thead>
-            <tr className="text-[12px] uppercase tracking-wider text-[#9B9A97]">
-              <th className="font-medium py-2 pr-2 border-b border-[#E9E9E7]">Section</th>
-              <th className="font-medium py-2 pr-2 border-b border-[#E9E9E7]">Range</th>
-              <th className="font-medium py-2 pr-2 border-b border-[#E9E9E7]">Score</th>
-              <th className="font-medium py-2 border-b border-[#E9E9E7]">Notes</th>
+            <tr className="text-[12px] uppercase tracking-wider text-[#aaaaaa]">
+              <th className="font-bold py-2 pr-2 border-b border-[#3f3f3f]">Section</th>
+              <th className="font-bold py-2 pr-2 border-b border-[#3f3f3f]">Range</th>
+              <th className="font-bold py-2 pr-2 border-b border-[#3f3f3f]">Score</th>
+              <th className="font-bold py-2 border-b border-[#3f3f3f]">Notes</th>
             </tr>
           </thead>
           <tbody>
             {sections.map((s, i) => (
-              <tr key={i} className="border-b border-[#F3F3F1] hover:bg-[#FAFAF9] transition-colors">
-                <td className="py-2.5 pr-2 text-[#37352F] font-medium">{s.name}</td>
-                <td className="py-2.5 pr-2 text-[#787774] font-mono text-[12px]">
+              <tr key={i} className="border-b border-[#3f3f3f] hover:bg-[#282828] transition-colors">
+                <td className="py-2.5 pr-2 text-[#f1f1f1] font-bold">{s.name}</td>
+                <td className="py-2.5 pr-2 text-[#aaaaaa] font-mono text-[12px]">
                   {fmt(s.start_seconds || 0)} – {fmt(s.end_seconds || 0)}
                 </td>
                 <td className="py-2.5 pr-2">
                   <ScoreBar score={Math.round(s.score ?? 0)} />
                 </td>
-                <td className="py-2.5 text-[#787774] text-[13px]">{s.notes}</td>
+                <td className="py-2.5 text-[#aaaaaa] text-[13px]">{s.notes}</td>
               </tr>
             ))}
           </tbody>

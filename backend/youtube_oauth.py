@@ -34,6 +34,8 @@ YT_ANALYTICS_BASE = "https://youtubeanalytics.googleapis.com/v2"
 SCOPES = [
     "https://www.googleapis.com/auth/youtube.readonly",
     "https://www.googleapis.com/auth/yt-analytics.readonly",
+    "https://www.googleapis.com/auth/userinfo.email",
+    "https://www.googleapis.com/auth/userinfo.profile",
 ]
 
 
@@ -46,9 +48,10 @@ def get_client_secret() -> Optional[str]:
 
 
 def get_redirect_uri() -> str:
-    base = os.environ.get("APP_PUBLIC_URL", "")
+    base = os.environ.get("API_BASE_URL", "http://localhost:8000")
     base = base.rstrip("/")
     return f"{base}/api/oauth/youtube/callback"
+
 
 
 def is_oauth_configured() -> bool:
@@ -217,7 +220,7 @@ async def fetch_channel_summary(channel_id: str, access_token: str, days: int = 
                 "ids": f"channel=={channel_id}",
                 "startDate": start,
                 "endDate": end,
-                "metrics": "views,estimatedMinutesWatched,averageViewDuration,averageViewPercentage,subscribersGained,impressions,cardImpressions,cardClickRate",
+                "metrics": "views,estimatedMinutesWatched,averageViewDuration,averageViewPercentage,subscribersGained",
             },
             access_token,
         )
@@ -227,11 +230,6 @@ async def fetch_channel_summary(channel_id: str, access_token: str, days: int = 
             return None
         row = rows[0]
         result = {col: row[i] for i, col in enumerate(cols)}
-        # Estimate CTR if impressions data available
-        impressions = result.get("impressions") or 0
-        views = result.get("views") or 0
-        if impressions and impressions > 0:
-            result["estimated_ctr_percent"] = round((views / impressions) * 100, 2)
         return result
     except Exception as e:
         logger.warning(f"channel summary failed: {e}")
@@ -239,7 +237,7 @@ async def fetch_channel_summary(channel_id: str, access_token: str, days: int = 
 
 
 async def fetch_top_videos_summary(channel_id: str, access_token: str, video_ids: List[str], days: int = 365) -> Dict[str, Dict[str, Any]]:
-    """Per-video metrics: views, avgViewDuration, avgViewPercentage, ctr."""
+    """Per-video metrics: views, avgViewDuration, avgViewPercentage."""
     if not video_ids:
         return {}
     try:
@@ -252,7 +250,7 @@ async def fetch_top_videos_summary(channel_id: str, access_token: str, video_ids
                 "ids": f"channel=={channel_id}",
                 "startDate": start,
                 "endDate": end,
-                "metrics": "views,averageViewDuration,averageViewPercentage,impressions",
+                "metrics": "views,averageViewDuration,averageViewPercentage",
                 "dimensions": "video",
                 "filters": f"video=={','.join(video_ids[:50])}",
                 "maxResults": 50,
@@ -266,8 +264,6 @@ async def fetch_top_videos_summary(channel_id: str, access_token: str, video_ids
             rec = {col: r[i] for i, col in enumerate(cols)}
             vid = rec.pop("video", None)
             if vid:
-                if rec.get("impressions") and rec["impressions"] > 0:
-                    rec["ctr_percent"] = round((rec.get("views", 0) / rec["impressions"]) * 100, 2)
                 out[vid] = rec
         return out
     except Exception as e:

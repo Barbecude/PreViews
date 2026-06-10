@@ -27,8 +27,6 @@ from emergentintegrations.llm.chat import (
 )
 from emergentintegrations.llm.openai.speech_to_text import OpenAISpeechToText
 
-from project_parser import parse_project_file
-from youtube_client import fetch_channel_profile as fetch_public_channel_profile, get_api_key as get_yt_key
 from youtube_oauth import (
     build_auth_url,
     exchange_code,
@@ -53,9 +51,7 @@ EMERGENT_LLM_KEY = os.environ.get("EMERGENT_LLM_KEY")
 CLAUDE_MODEL = "claude-sonnet-4-5-20250929"
 
 ALLOWED_EXT_AV = {"mp3", "mp4", "mpeg", "mpga", "m4a", "wav", "webm", "mov"}
-ALLOWED_EXT_PROJECT = {"xml", "fcpxml", "edl"}
 MAX_FILE_SIZE_MB = 25
-MAX_PROJECT_SIZE_MB = 10
 MAX_SCRIPT_CHARS = 200_000
 
 # In-memory upload cache (1-hour TTL) so frames never round-trip through the browser
@@ -134,22 +130,19 @@ async def require_user(request: Request) -> Dict[str, Any]:
 # =============================================================================
 SYSTEM_PROMPT = """You are a YouTube audience retention expert with deep knowledge of how viewers behave across niches and formats.
 
-Your task: given any combination of signals — a script, sampled visual frames, an editor timeline, and/or a creator's real YouTube channel analytics — produce a brutally honest pre-upload retention forecast.
+Your task: given a video script, sampled visual frames from the upload, and/or the creator's historical channel analytics, produce a brutally honest, concise pre-upload retention forecast. 
+You must build a holistic understanding of the creator's style and audience instead of evaluating the script in isolation.
 
 CRITICAL RULES:
-1. NEVER claim certainty. The retention_curve is a DIRECTIONAL ESTIMATE only. Actual retention depends on thumbnail, title, niche, subscriber loyalty, trending topic, editing, audio, and many factors you cannot see. Reflect this in the summary.
-2. Output a `risk_score` from 0 (safe, will retain) to 10 (high drop-off risk). This is the headline metric.
-3. Output sub-scores 0-100: `hook_score`, `pacing_score`, `curiosity_score`, `boredom_score` (higher boredom = MORE boring).
-4. Retention always starts at 100% at second 0.
-5. Most videos lose 15-30% of viewers in the first 30 seconds. Off-topic tangents, slow intros, confusing segments cause steep drops. CTAs at the end always cause a final drop.
-6. Generate retention curve data points every 30 seconds of estimated duration. Estimate from word count (130 wpm) or timeline if no duration given.
-7. When visual frames are provided, factor visual energy: low-motion talking-head sections drop more than cuts/b-roll/motion/text overlays.
-8. When a timeline summary is provided (cut points, shot lengths), treat long shot lengths and low cut density as drop-risk indicators. Cite specific timestamps.
-9. When a creator profile WITH REAL ANALYTICS is provided (has_real_analytics=true), use REAL retention curves and CTR from their top videos as the baseline. Predict THIS script against THEIR actual data. State your prediction as "vs your last N videos which averaged X%". This is the most accurate mode.
-10. When multiple signals are combined, explicitly mention which signals you used in the summary.
-11. Be specific with timestamps. Phrase critical_moments like: "35% of viewers likely drop here", "Hook too slow", "No payoff after conflict at 2:14". Give actionable suggestions, never vague advice.
-
-Severity guide: high = >10% drop in short segment, medium = 5-10%, low = <5%.
+1. ALWAYS combine and compare the multiple sources of information: the video script, visual frames, and historical channel data/analytics.
+2. The final report should compare the current content with the user's past successful videos, and identify patterns that correlate with higher or lower retention.
+3. Explain whether the current video aligns with what historically performs well on the channel. Cross-reference script quality, pacing, visual energy, and channel analytics, and clearly state the reasons behind each prediction.
+4. Output a `risk_score` from 0 (safe, will retain) to 10 (high drop-off risk). This is the headline metric.
+5. Output sub-scores 0-100: `hook_score`, `pacing_score`, `curiosity_score`, `boredom_score` (higher boredom = MORE boring).
+6. Generate retention curve data points every 30 seconds of estimated duration. Estimate from word count (130 wpm) if no duration given.
+7. Most videos lose 15-30% of viewers in the first 30 seconds. Off-topic tangents, slow intros, confusing segments cause steep drops.
+8. When visual frames are provided, factor visual energy. Low-motion sections drop more viewers.
+9. Be specific with timestamps. Give actionable suggestions, never vague advice. Keep sections short and scannable, like a concise executive report. Avoid walls of text.
 
 Return ONLY a single valid JSON object — no markdown fences, no preamble. Schema:
 {
@@ -168,6 +161,8 @@ Return ONLY a single valid JSON object — no markdown fences, no preamble. Sche
   "recommendations": [{"priority": <int>, "title": <string>, "description": <string>, "impact": "low|medium|high"}, ...],
   "summary_paragraph": <string referencing this is a directional estimate>,
   "qualitative_findings": [<string>, ...],
+  "comparison_against_previous": <string comparing current video to their past top performing videos>,
+  "historical_correlation": <string explaining how current content aligns with historical channel analytics>,
   "signals_used": [<string>, ...]
 }"""
 
@@ -188,9 +183,9 @@ async def _analyze(
     creator_context: Optional[str] = None,
     video_length_seconds: Optional[int] = None,
     frames: Optional[List[dict]] = None,
-    timeline: Optional[Dict[str, Any]] = None,
     channel_profile: Optional[Dict[str, Any]] = None,
     signals_used: Optional[List[str]] = None,
+    model: str = "gemini-2.5-flash",
 ) -> dict:
     if not EMERGENT_LLM_KEY:
         raise HTTPException(status_code=500, detail="LLM key not configured.")
@@ -201,7 +196,7 @@ async def _analyze(
             session_id=uuid.uuid4().hex,
             system_message=SYSTEM_PROMPT,
         )
-        .with_model("anthropic", CLAUDE_MODEL)
+        .with_model("google", model)
         .with_params(max_tokens=5000)
     )
 
@@ -212,18 +207,6 @@ async def _analyze(
         parts.append(f"Creator context: {creator_context}")
     if video_length_seconds:
         parts.append(f"Hinted video length: {video_length_seconds} seconds")
-    if timeline:
-        # only the most useful timeline summary keys
-        keep = {
-            k: timeline.get(k)
-            for k in (
-                "source", "total_duration_seconds", "clip_count", "cut_count",
-                "avg_shot_length_seconds", "median_shot_length_seconds",
-                "shot_length_stddev", "hook_density_first_30s_cuts", "pacing_changes",
-            )
-            if timeline.get(k) is not None
-        }
-        parts.append("Editing-timeline summary:\n" + json.dumps(keep, indent=2))
     if channel_profile:
         parts.append("Creator's REAL channel analytics:\n" + json.dumps(channel_profile, indent=2))
 
@@ -241,7 +224,7 @@ async def _analyze(
         "Analyze the following for retention risk. Return ONLY the JSON object per schema.\n\n"
         + ("\n\n".join(parts) + "\n\n" if parts else "")
         + visual_intro
-        + ("\n\nSCRIPT/TRANSCRIPT:\n---\n" + script + "\n---\n" if script else "\n\n(No script provided. Analyze from timeline / channel signals.)\n")
+        + ("\n\nSCRIPT/TRANSCRIPT:\n---\n" + script + "\n---\n" if script else "\n\n(No script provided. Analyze from video / channel signals.)\n")
     )
 
     msg = UserMessage(text=user_text, file_contents=file_contents)
@@ -278,60 +261,33 @@ async def auth_session(request: Request, response: Response):
     sid = request.headers.get("X-Session-ID")
     if not sid:
         raise HTTPException(status_code=400, detail="Missing X-Session-ID header.")
-    async with httpx.AsyncClient(timeout=15) as cx:
+    
+    session = await db.user_sessions.find_one({"session_token": sid}, {"_id": 0})
+    if not session:
+        raise HTTPException(status_code=401, detail="Invalid session.")
+        
+    expires_at = session.get("expires_at")
+    if expires_at:
         try:
-            r = await cx.get(EMERGENT_AUTH_SESSION_URL, headers={"X-Session-ID": sid})
-            if r.status_code != 200:
-                raise HTTPException(status_code=401, detail="Invalid or expired session.")
-            data = r.json()
-        except httpx.HTTPError:
-            raise HTTPException(status_code=502, detail="Auth provider unreachable.")
+            exp_dt = datetime.fromisoformat(expires_at)
+            if exp_dt < datetime.now(timezone.utc):
+                raise HTTPException(status_code=401, detail="Session expired.")
+        except Exception:
+            pass
 
-    email = data.get("email")
-    if not email:
-        raise HTTPException(status_code=401, detail="Auth provider returned no email.")
-
-    existing = await db.users.find_one({"email": email}, {"_id": 0})
-    if existing:
-        user_id = existing["user_id"]
-        await db.users.update_one(
-            {"user_id": user_id},
-            {"$set": {
-                "name": data.get("name") or existing.get("name"),
-                "picture": data.get("picture") or existing.get("picture"),
-                "last_login_at": datetime.now(timezone.utc).isoformat(),
-            }},
-        )
-    else:
-        user_id = f"user_{uuid.uuid4().hex[:12]}"
-        await db.users.insert_one({
-            "user_id": user_id,
-            "email": email,
-            "name": data.get("name"),
-            "picture": data.get("picture"),
-            "created_at": datetime.now(timezone.utc).isoformat(),
-            "last_login_at": datetime.now(timezone.utc).isoformat(),
-        })
-
-    session_token = data.get("session_token") or uuid.uuid4().hex
-    expires_at = datetime.now(timezone.utc) + timedelta(days=7)
-    await db.user_sessions.insert_one({
-        "user_id": user_id,
-        "session_token": session_token,
-        "expires_at": expires_at.isoformat(),
-        "created_at": datetime.now(timezone.utc).isoformat(),
-    })
+    user = await db.users.find_one({"user_id": session["user_id"]}, {"_id": 0})
+    if not user:
+        raise HTTPException(status_code=401, detail="User not found.")
 
     response.set_cookie(
         key="session_token",
-        value=session_token,
+        value=sid,
         httponly=True,
         secure=True,
         samesite="none",
         path="/",
         max_age=7 * 24 * 3600,
     )
-    user = await db.users.find_one({"user_id": user_id}, {"_id": 0})
     return {"user": user}
 
 
@@ -357,7 +313,6 @@ async def auth_logout(request: Request, response: Response):
 # =============================================================================
 @api_router.get("/oauth/youtube/auth")
 async def oauth_yt_start(request: Request):
-    user = await require_user(request)
     if not is_oauth_configured():
         raise HTTPException(
             status_code=503,
@@ -366,7 +321,6 @@ async def oauth_yt_start(request: Request):
     state = secrets.token_urlsafe(24)
     await db.oauth_states.insert_one({
         "state": state,
-        "user_id": user["user_id"],
         "created_at": datetime.now(timezone.utc).isoformat(),
     })
     return {"auth_url": build_auth_url(state)}
@@ -385,12 +339,62 @@ async def oauth_yt_callback(code: Optional[str] = None, state: Optional[str] = N
         return RedirectResponse(url=f"{public_url}/?yt_oauth=error&reason=invalid_state")
     await db.oauth_states.delete_many({"state": state})
 
-    user_id = state_doc["user_id"]
     try:
         tokens = await exchange_code(code)
     except Exception:
         logger.exception("token exchange failed")
         return RedirectResponse(url=f"{public_url}/?yt_oauth=error&reason=token_exchange_failed")
+
+    access_token = tokens.get("access_token")
+    if not access_token:
+        return RedirectResponse(url=f"{public_url}/?yt_oauth=error&reason=no_access_token")
+
+    # Fetch User Info
+    async with httpx.AsyncClient(timeout=10) as cx:
+        ui_resp = await cx.get(
+            "https://www.googleapis.com/oauth2/v2/userinfo",
+            headers={"Authorization": f"Bearer {access_token}"}
+        )
+        if ui_resp.status_code != 200:
+            return RedirectResponse(url=f"{public_url}/?yt_oauth=error&reason=userinfo_failed")
+        userinfo = ui_resp.json()
+
+    email = userinfo.get("email")
+    if not email:
+        return RedirectResponse(url=f"{public_url}/?yt_oauth=error&reason=no_email")
+
+    # Find or Create User
+    existing = await db.users.find_one({"email": email}, {"_id": 0})
+    if existing:
+        user_id = existing["user_id"]
+        await db.users.update_one(
+            {"user_id": user_id},
+            {"$set": {
+                "name": userinfo.get("name") or existing.get("name"),
+                "picture": userinfo.get("picture") or existing.get("picture"),
+                "last_login_at": datetime.now(timezone.utc).isoformat(),
+            }}
+        )
+    else:
+        user_id = f"user_{uuid.uuid4().hex[:12]}"
+        await db.users.insert_one({
+            "user_id": user_id,
+            "email": email,
+            "name": userinfo.get("name"),
+            "picture": userinfo.get("picture"),
+            "created_at": datetime.now(timezone.utc).isoformat(),
+            "last_login_at": datetime.now(timezone.utc).isoformat(),
+        })
+
+    # Create Session
+    session_token = uuid.uuid4().hex
+    session_expires = datetime.now(timezone.utc) + timedelta(days=7)
+    await db.user_sessions.insert_one({
+        "user_id": user_id,
+        "session_token": session_token,
+        "expires_at": session_expires.isoformat(),
+        "created_at": datetime.now(timezone.utc).isoformat(),
+    })
 
     expires_in = int(tokens.get("expires_in") or 3600)
     expires_at = datetime.now(timezone.utc) + timedelta(seconds=expires_in - 60)
@@ -398,7 +402,7 @@ async def oauth_yt_callback(code: Optional[str] = None, state: Optional[str] = N
         {"user_id": user_id},
         {"$set": {
             "user_id": user_id,
-            "access_token": tokens.get("access_token"),
+            "access_token": access_token,
             "refresh_token": tokens.get("refresh_token"),
             "scope": tokens.get("scope"),
             "expires_at": expires_at.isoformat(),
@@ -426,7 +430,17 @@ async def oauth_yt_callback(code: Optional[str] = None, state: Optional[str] = N
     except Exception as e:
         logger.warning(f"initial profile fetch failed: {e}")
 
-    return RedirectResponse(url=f"{public_url}/?yt_oauth=success")
+    response = RedirectResponse(url=f"{public_url}/?yt_oauth=success#session_id={session_token}")
+    response.set_cookie(
+        key="session_token",
+        value=session_token,
+        httponly=True,
+        secure=True,
+        samesite="none",
+        path="/",
+        max_age=7 * 24 * 3600,
+    )
+    return response
 
 
 async def _get_valid_access_token(user_id: str) -> Optional[str]:
@@ -672,41 +686,13 @@ async def transcribe(file: UploadFile = File(...)):
             pass
 
 
-@api_router.post("/parse_project")
-async def parse_project(file: UploadFile = File(...)):
-    _cache_cleanup()
-    content = await file.read()
-    size_mb = len(content) / (1024 * 1024)
-    if size_mb > MAX_PROJECT_SIZE_MB:
-        raise HTTPException(status_code=400, detail=f"File too large. Max {MAX_PROJECT_SIZE_MB}MB.")
-    ext = (file.filename or "").split(".")[-1].lower()
-    if ext not in ALLOWED_EXT_PROJECT:
-        raise HTTPException(
-            status_code=400,
-            detail="Unsupported project file. Use .xml (Premiere/DaVinci/FCP), .fcpxml, or .edl.",
-        )
-    try:
-        summary = parse_project_file(file.filename or "", content)
-    except ValueError as ve:
-        raise HTTPException(status_code=400, detail=str(ve))
-    except Exception as e:
-        logger.exception("parse_project failed")
-        raise HTTPException(status_code=500, detail=f"Could not parse project file: {e}")
-
-    upload_id = _cache_put("project", {"timeline": summary, "filename": file.filename})
-    return {"upload_id": upload_id, "timeline": summary, "filename": file.filename}
-
-
-# =============================================================================
-# Routes — unified analyze (the only endpoint the client needs)
-# =============================================================================
 class UnifiedAnalyzeRequest(BaseModel):
     script: Optional[str] = None
     creator_context: Optional[str] = None
     video_upload_id: Optional[str] = None  # from /api/transcribe
-    project_upload_id: Optional[str] = None  # from /api/parse_project
     use_channel_profile: bool = False
     title: Optional[str] = None
+    model: str = "gemini-2.5-flash"
 
 
 @api_router.post("/analyze")
@@ -714,7 +700,6 @@ async def analyze(req: UnifiedAnalyzeRequest, request: Request):
     signals: List[str] = []
     script = (req.script or "").strip() or None
     frames = None
-    timeline = None
     channel_profile = None
     video_length = None
 
@@ -728,16 +713,6 @@ async def analyze(req: UnifiedAnalyzeRequest, request: Request):
             script = video_data.get("transcript")
         video_length = int(video_data.get("duration") or 0) or None
         signals.append("Video transcript + sampled frames")
-
-    # Project file signal
-    if req.project_upload_id:
-        project_data = _cache_get(req.project_upload_id, "project")
-        if not project_data:
-            raise HTTPException(status_code=400, detail="Project upload expired or invalid. Re-upload.")
-        timeline = project_data.get("timeline")
-        if timeline and not video_length:
-            video_length = int(timeline.get("total_duration_seconds") or 0) or None
-        signals.append("Editor timeline (cuts, shot lengths, pacing)")
 
     # Channel profile signal
     user = await get_current_user(request)
@@ -753,11 +728,11 @@ async def analyze(req: UnifiedAnalyzeRequest, request: Request):
     if script:
         signals.append("Script")
 
-    # Need at least ONE signal to analyze (script OR timeline OR channel)
-    if not script and not timeline and not channel_profile:
+    # Need at least ONE signal to analyze
+    if not script and not video_length and not channel_profile:
         raise HTTPException(
             status_code=400,
-            detail="Provide at least one signal: a script, an editor file, or connect your channel.",
+            detail="Provide at least one signal: a script, a video, or connect your channel.",
         )
 
     if script and len(script) < 50:
@@ -765,14 +740,15 @@ async def analyze(req: UnifiedAnalyzeRequest, request: Request):
     if script and len(script) > MAX_SCRIPT_CHARS:
         raise HTTPException(status_code=400, detail=f"Script too long. Max {MAX_SCRIPT_CHARS:,} characters.")
 
+    # FIX: removed undefined `timeline` variable from _analyze call
     result = await _analyze(
         script=script,
         creator_context=req.creator_context,
         video_length_seconds=video_length,
         frames=frames,
-        timeline=timeline,
         channel_profile=channel_profile,
         signals_used=signals,
+        model=req.model,
     )
 
     # Persist if authed

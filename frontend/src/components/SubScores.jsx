@@ -2,32 +2,31 @@ import React from "react";
 import { RESULTS } from "@/constants/testIds";
 
 const tone = (score, inverted = false) => {
-  // inverted=true means LOWER is BETTER (e.g., boredom_score)
   const v = inverted ? 100 - score : score;
-  if (v >= 70) return { color: "#0F7B6C", bg: "#DBEDDB", label: inverted ? "Low" : "Strong" };
-  if (v >= 40) return { color: "#D9730D", bg: "#FADEC9", label: "Average" };
-  return { color: "#E03E3E", bg: "#FBE4E4", label: inverted ? "High" : "Weak" };
+  if (v >= 70) return { color: "#4CAF50", bg: "#173B25", label: inverted ? "Low" : "Strong" };
+  if (v >= 40) return { color: "#E09033", bg: "#422A17", label: "Average" };
+  return { color: "#FF0000", bg: "#421717", label: inverted ? "High" : "Weak" };
 };
 
 const Card = ({ label, value, inverted, hint, testId }) => {
   const v = Math.round(value ?? 0);
   const t = tone(v, inverted);
   return (
-    <div data-testid={testId} className="flex-1 min-w-[150px] bg-white border border-[#E9E9E7] rounded-[8px] p-4">
+    <div data-testid={testId} className="flex-1 min-w-[150px] bg-[#1f1f1f] border border-[#3f3f3f] rounded-[8px] p-4">
       <div className="flex items-center justify-between">
-        <div className="text-[11px] uppercase tracking-wider text-[#9B9A97]">{label}</div>
-        <span className="text-[10px] font-medium px-1.5 py-0.5 rounded-[3px]" style={{ color: t.color, background: t.bg }}>
+        <div className="text-[11px] uppercase tracking-wider text-[#aaaaaa]">{label}</div>
+        <span className="text-[10px] font-medium px-1.5 py-0.5 rounded-[3px] border" style={{ color: t.color, background: t.bg, borderColor: t.color }}>
           {t.label}
         </span>
       </div>
       <div className="mt-2 flex items-baseline gap-1">
-        <span className="text-2xl font-semibold text-[#37352F]">{v}</span>
-        <span className="text-[13px] text-[#787774]">/ 100</span>
+        <span className="text-2xl font-bold text-[#f1f1f1]">{v}</span>
+        <span className="text-[13px] text-[#aaaaaa]">/ 100</span>
       </div>
-      <div className="mt-2 h-1.5 rounded-full bg-[#F3F3F1] overflow-hidden">
+      <div className="mt-2 h-1.5 rounded-full bg-[#3f3f3f] overflow-hidden">
         <div className="h-full rounded-full" style={{ width: `${v}%`, background: t.color }} />
       </div>
-      {hint && <div className="mt-1.5 text-[11px] text-[#9B9A97]">{hint}</div>}
+      {hint && <div className="mt-1.5 text-[11px] text-[#aaaaaa]">{hint}</div>}
     </div>
   );
 };
@@ -51,25 +50,25 @@ export default function SubScores({ analysis }) {
       </div>
 
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-        <div data-testid={RESULTS.overallScore} className="bg-white border border-[#E9E9E7] rounded-[8px] p-4">
-          <div className="text-[11px] uppercase tracking-wider text-[#9B9A97]">Overall</div>
-          <div className="mt-2 text-2xl font-semibold text-[#37352F]">{Math.round(analysis.overall_score ?? 0)}</div>
-          <div className="text-[12px] text-[#787774]">/ 100</div>
+        <div data-testid={RESULTS.overallScore} className="bg-[#1f1f1f] border border-[#3f3f3f] rounded-[8px] p-4">
+          <div className="text-[11px] uppercase tracking-wider text-[#aaaaaa]">Overall</div>
+          <div className="mt-2 text-2xl font-bold text-[#f1f1f1]">{Math.round(analysis.overall_score ?? 0)}</div>
+          <div className="text-[12px] text-[#aaaaaa]">/ 100</div>
         </div>
-        <div data-testid={RESULTS.first30s} className="bg-white border border-[#E9E9E7] rounded-[8px] p-4">
-          <div className="text-[11px] uppercase tracking-wider text-[#9B9A97]">First 30s</div>
-          <div className="mt-2 text-2xl font-semibold text-[#37352F]">{Math.round(analysis.first_30s_retention_percent ?? 0)}%</div>
-          <div className="text-[12px] text-[#787774]">retention</div>
+        <div data-testid={RESULTS.first30s} className="bg-[#1f1f1f] border border-[#3f3f3f] rounded-[8px] p-4">
+          <div className="text-[11px] uppercase tracking-wider text-[#aaaaaa]">First 30s</div>
+          <div className="mt-2 text-2xl font-bold text-[#f1f1f1]">{Math.round(analysis.first_30s_retention_percent ?? 0)}%</div>
+          <div className="text-[12px] text-[#aaaaaa]">retention</div>
         </div>
-        <div data-testid={RESULTS.avgDuration} className="bg-white border border-[#E9E9E7] rounded-[8px] p-4">
-          <div className="text-[11px] uppercase tracking-wider text-[#9B9A97]">Avg view</div>
-          <div className="mt-2 text-2xl font-semibold text-[#37352F]">{fmt(analysis.estimated_avg_view_duration_seconds)}</div>
-          <div className="text-[12px] text-[#787774]">est. duration</div>
+        <div data-testid={RESULTS.avgDuration} className="bg-[#1f1f1f] border border-[#3f3f3f] rounded-[8px] p-4">
+          <div className="text-[11px] uppercase tracking-wider text-[#aaaaaa]">Avg view</div>
+          <div className="mt-2 text-2xl font-bold text-[#f1f1f1]">{fmt(analysis.estimated_avg_view_duration_seconds)}</div>
+          <div className="text-[12px] text-[#aaaaaa]">est. duration</div>
         </div>
-        <div className="bg-white border border-[#E9E9E7] rounded-[8px] p-4">
-          <div className="text-[11px] uppercase tracking-wider text-[#9B9A97]">Length</div>
-          <div className="mt-2 text-2xl font-semibold text-[#37352F]">{fmt(analysis.estimated_video_length_seconds)}</div>
-          <div className="text-[12px] text-[#787774]">estimated</div>
+        <div className="bg-[#1f1f1f] border border-[#3f3f3f] rounded-[8px] p-4">
+          <div className="text-[11px] uppercase tracking-wider text-[#aaaaaa]">Length</div>
+          <div className="mt-2 text-2xl font-bold text-[#f1f1f1]">{fmt(analysis.estimated_video_length_seconds)}</div>
+          <div className="text-[12px] text-[#aaaaaa]">estimated</div>
         </div>
       </div>
     </div>

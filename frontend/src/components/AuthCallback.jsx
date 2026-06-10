@@ -1,8 +1,6 @@
 import React, { useEffect, useRef } from "react";
 import { Loader2 } from "lucide-react";
-import { postJson } from "@/lib/http";
-
-const BACKEND_URL = process.env.REACT_APP_BACKEND_URL;
+import { postJson, BACKEND } from "@/lib/http";
 
 /**
  * Processes the #session_id={token} fragment from Emergent Auth redirect.
@@ -27,7 +25,7 @@ export default function AuthCallback({ onAuthenticated }) {
       const sessionId = decodeURIComponent(m[1]);
 
       try {
-        const data = await postJson(`${BACKEND_URL}/api/auth/session`, {}, {
+        const data = await postJson(`${BACKEND}/api/auth/session`, {}, {
           headers: { "X-Session-ID": sessionId },
         });
         if (!cancelled) onAuthenticated?.(data.user);
