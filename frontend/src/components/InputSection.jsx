@@ -1,5 +1,5 @@
-import React, { useRef, useState, useMemo } from "react";
-import { useQuery } from "@tanstack/react-query";
+import React, { useRef, useState, useMemo, useEffect } from "react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   FileVideo,
   X,
@@ -9,13 +9,30 @@ import {
   AlertTriangle,
   Send,
   CheckCircle2,
-  Circle,
   Youtube,
   FileText,
-  Cpu,
+  Upload,
+  Zap,
 } from "lucide-react";
 import { postFormData, postJson, getJson, BACKEND } from "@/lib/http";
 import { EXAMPLE_SCRIPTS } from "@/lib/examples";
+import { toast } from "sonner";
+
+// ─── Model definitions ──────────────────────────────────────────────────────
+
+const TEXT_MODELS = [
+  { value: "gemini-2.5-flash", label: "Gemini 2.5 Flash", free: true },
+  { value: "gemini-2.5-pro", label: "Gemini 2.5 Pro", free: true },
+  { value: "claude-sonnet-4-20250514", label: "Claude Sonnet 4" },
+  { value: "gpt-4o-mini", label: "GPT-4o Mini" },
+  { value: "gpt-4o", label: "GPT-4o" },
+];
+
+const VISION_MODELS = [
+  { value: "gemini-2.5-flash", label: "Gemini 2.5 Flash", free: true },
+  { value: "gemini-2.5-pro", label: "Gemini 2.5 Pro", free: true },
+  { value: "gpt-4o", label: "GPT-4o" },
+];
 
 // ─── Helpers ─────────────────────────────────────────────────────────────────
 
@@ -57,65 +74,6 @@ function ScriptStats({ script }) {
   );
 }
 
-// ─── Signal indicator row ─────────────────────────────────────────────────────
-
-function SignalBadge({ icon: Icon, label, active, detail }) {
-  return (
-    <div
-      className={`flex items-center gap-1.5 text-[11px] font-medium px-2.5 py-1 rounded-full transition-colors ${
-        active
-          ? "bg-[#3EA6FF]/10 text-[#3EA6FF] border border-[#3EA6FF]/20"
-          : "bg-[#1f1f1f] text-[#717171] border border-[#3f3f3f]"
-      }`}
-    >
-      {active ? (
-        <CheckCircle2 size={10} className="shrink-0" />
-      ) : (
-        <Circle size={10} className="shrink-0 opacity-50" />
-      )}
-      <Icon size={10} className="shrink-0" />
-      <span>{label}</span>
-      {detail && active && (
-        <span className="opacity-60 font-normal">{detail}</span>
-      )}
-    </div>
-  );
-}
-
-function SignalsPanel({ ytConnected, hasVideo, hasScript }) {
-  const anyActive = ytConnected || hasVideo || hasScript;
-
-  return (
-    <div className="px-4 py-2.5 border-t border-[#3f3f3f] bg-[#1a1a1a] flex flex-wrap items-center gap-2">
-      <span className="text-[10px] font-medium text-[#717171] mr-1 uppercase tracking-wider">
-        Signals
-      </span>
-      <SignalBadge
-        icon={Youtube}
-        label="YouTube Analytics"
-        active={ytConnected}
-        detail={ytConnected ? "connected" : null}
-      />
-      <SignalBadge
-        icon={FileVideo}
-        label="Video"
-        active={hasVideo}
-        detail={hasVideo ? "uploaded" : null}
-      />
-      <SignalBadge
-        icon={FileText}
-        label="Script"
-        active={hasScript}
-      />
-      {!anyActive && (
-        <span className="text-[10px] text-[#717171] italic">
-          Add a video or script to begin
-        </span>
-      )}
-    </div>
-  );
-}
-
 // ─── Transcription stage labels ───────────────────────────────────────────────
 
 const TRANSCRIBE_STAGES = [
@@ -127,7 +85,7 @@ const TRANSCRIBE_STAGES = [
 
 function TranscribeProgress() {
   const [stage, setStage] = useState(0);
-  React.useEffect(() => {
+  useEffect(() => {
     const interval = setInterval(() => {
       setStage((s) => Math.min(s + 1, TRANSCRIBE_STAGES.length - 1));
     }, 2200);
@@ -135,16 +93,18 @@ function TranscribeProgress() {
   }, []);
 
   return (
-    <div className="flex items-center gap-2 bg-[#282828] border border-[#3EA6FF]/20 rounded-[6px] px-2.5 py-1.5">
-      <Loader2 size={12} className="animate-spin text-[#3EA6FF] shrink-0" />
-      <span className="text-[12px] text-[#aaaaaa]">{TRANSCRIBE_STAGES[stage]}</span>
+    <div className="flex flex-col items-center gap-3">
+      <Loader2 size={32} className="animate-spin text-[#3EA6FF]" />
+      <span className="text-[14px] text-[#aaaaaa]">{TRANSCRIBE_STAGES[stage]}</span>
     </div>
   );
 }
 
 // ─── Main component ───────────────────────────────────────────────────────────
 
-export default function InputSection({ onResult }) {
+export default function InputSection({ user, onResult }) {
+  const queryClient = useQueryClient();
+  const [tab, setTab] = useState("video"); // "video" | "script"
   const [script, setScript] = useState("");
   const [title, setTitle] = useState("");
   const [aiModel, setAiModel] = useState("gemini-2.5-flash");
@@ -155,21 +115,34 @@ export default function InputSection({ onResult }) {
   const [videoData, setVideoData] = useState(null);
   const videoInputRef = useRef(null);
 
-  // YouTube profile for signal indicator
+  // YouTube profile
   const { data: ytProfileData } = useQuery({
     queryKey: ["youtube-profile"],
     queryFn: async () => {
       try {
         const data = await getJson(`${BACKEND}/api/youtube/profile`);
-        return data?.connected ? data.profile : null;
+        return data?.connected ? data : null;
       } catch {
         return null;
       }
     },
+    enabled: !!user,
     retry: false,
     staleTime: 60_000,
   });
   const ytConnected = !!ytProfileData;
+  const ytProfile = ytProfileData?.profile || null;
+
+  // Models list based on active tab
+  const models = tab === "video" ? VISION_MODELS : TEXT_MODELS;
+
+  // Reset model if switching tabs and current model isn't available
+  useEffect(() => {
+    const available = models.map((m) => m.value);
+    if (!available.includes(aiModel)) {
+      setAiModel("gemini-2.5-flash");
+    }
+  }, [tab, models, aiModel]);
 
   // ─── File handlers ──────────────────────────────────────────────────────────
 
@@ -212,6 +185,24 @@ export default function InputSection({ onResult }) {
     setScript(ex.text);
     if (!title) setTitle(ex.name);
     setError(null);
+    setTab("script");
+  };
+
+  // ─── YouTube connect ─────────────────────────────────────────────────────────
+
+  const connectYouTube = async () => {
+    try {
+      const data = await getJson(`${BACKEND}/api/oauth/youtube/auth`);
+      if (data.auth_url) {
+        window.location.href = data.auth_url;
+      } else {
+        toast.error("Failed to get YouTube auth URL");
+      }
+    } catch (e) {
+      if (e.name === "AbortError" || e.message?.includes("aborted")) return;
+      console.error(e);
+      toast.error(e.message || "Failed to initiate YouTube connection");
+    }
   };
 
   // ─── Submit ──────────────────────────────────────────────────────────────────
@@ -231,10 +222,17 @@ export default function InputSection({ onResult }) {
         model: aiModel,
         title: title.trim() || undefined,
       });
+
+      // Build signal description
+      const signalParts = [];
+      if (videoData) signalParts.push("Video");
+      if (script.trim()) signalParts.push("Script");
+      if (ytConnected) signalParts.push("YouTube Analytics");
+
       onResult({
         analysis: result,
         title: title.trim() || videoFile?.name || "Untitled Analysis",
-        method: "unified",
+        method: signalParts.join(" + ") || "unified",
       });
     } catch (e) {
       setError(e.message || "Analysis failed. Try again.");
@@ -244,7 +242,6 @@ export default function InputSection({ onResult }) {
   };
 
   const canSubmit = !loading && (script.trim().length >= 10 || !!videoData);
-  const hasScript = script.trim().length >= 50;
 
   // ─── Drag and drop ────────────────────────────────────────────────────────
 
@@ -260,164 +257,212 @@ export default function InputSection({ onResult }) {
 
   return (
     <section id="analyze" className="bg-[#0f0f0f]">
-      <div className="max-w-[800px] mx-auto px-4 sm:px-8 py-12 sm:py-16">
+      <div className="max-w-[680px] mx-auto px-4 sm:px-8 py-12 sm:py-20">
+        {/* Title */}
+      <div className="text-center mb-10">
+  <h1
+    className="text-[42px] sm:text-[52px] font-bold text-[#f1f1f1] tracking-tight leading-[1.1]"
+    style={{ fontFamily: "'Inter', sans-serif" }}
+  >
+    Spot Where Your Video Drops Attention
+  </h1>
 
-        {/* Section header */}
-        <div className="text-center mb-8">
-          <div className="inline-flex items-center gap-2 bg-[#282828] border border-[#3f3f3f] rounded-full px-3 py-1 text-[11px] font-medium text-[#aaaaaa] mb-4">
-            <Cpu size={11} className="text-[#3EA6FF]" />
-            AI-powered retention forecast
+  <h2
+    className="mt-4 text-[16px] sm:text-[18px] text-[#9ca3af] leading-relaxed max-w-xl mx-auto"
+    style={{ fontFamily: "'Inter', sans-serif" }}
+  >
+Simulate viewers to find which minutes lose retention and fix them before your video ever hits YouTube.
+  </h2>
+</div>
+
+        {/* Tab switcher */}
+        <div className="flex justify-center mb-6">
+          <div className="inline-flex items-center bg-[#1f1f1f] border border-[#3f3f3f] rounded-full p-[3px]">
+            <button
+              onClick={() => setTab("video")}
+              className={`px-5 py-1.5 rounded-full text-[13px] font-semibold transition-all duration-200 ${
+                tab === "video"
+                  ? "bg-[#f1f1f1] text-[#0f0f0f] shadow-sm"
+                  : "text-[#aaaaaa] hover:text-[#f1f1f1]"
+              }`}
+            >
+              Video
+            </button>
+            <button
+              onClick={() => setTab("script")}
+              className={`px-5 py-1.5 rounded-full text-[13px] font-semibold transition-all duration-200 ${
+                tab === "script"
+                  ? "bg-[#f1f1f1] text-[#0f0f0f] shadow-sm"
+                  : "text-[#aaaaaa] hover:text-[#f1f1f1]"
+              }`}
+            >
+              Script
+            </button>
           </div>
-          <h2 className="text-3xl sm:text-[36px] font-bold text-[#f1f1f1] tracking-tight leading-tight">
-            Analyze your content
-          </h2>
-          <p className="text-[13px] text-[#aaaaaa] mt-2 max-w-[440px] mx-auto">
-            Upload a video for the most accurate analysis, or paste a raw
-            script for a quick estimate.
-          </p>
         </div>
 
-        {/* Input card */}
-        <div
-          className={`bg-[#1f1f1f] border rounded-[12px] shadow-[0_2px_12px_rgba(0,0,0,0.5)] overflow-hidden flex flex-col transition-all duration-150 ${
-            dragOver
-              ? "border-[#3EA6FF] shadow-[0_0_0_3px_rgba(62,166,255,0.12)]"
-              : "border-[#3f3f3f] focus-within:border-[#717171]"
-          }`}
-          onDragOver={(e) => {
-            e.preventDefault();
-            setDragOver(true);
-          }}
-          onDragLeave={() => setDragOver(false)}
-          onDrop={handleDrop}
-        >
-          {/* Title row */}
-          <div className="px-4 py-3 border-b border-[#3f3f3f] bg-[#282828]">
+        {/* Input area */}
+        {tab === "video" ? (
+          /* ─── Video drop zone ───────────────────────────────────── */
+          <div
+            className={`relative rounded-[12px] transition-all duration-200 ${
+              dragOver
+                ? "border-[#3EA6FF] bg-[#3EA6FF]/5 shadow-[0_0_0_3px_rgba(62,166,255,0.15)]"
+                : "border-[#3f3f3f] bg-[#1a1a1a] hover:border-[#717171]"
+            }`}
+            style={{ border: "2px dashed" }}
+            onDragOver={(e) => {
+              e.preventDefault();
+              setDragOver(true);
+            }}
+            onDragLeave={() => setDragOver(false)}
+            onDrop={handleDrop}
+          >
             <input
-              type="text"
-              placeholder="Video title (optional)"
-              value={title}
-              onChange={(e) => setTitle(e.target.value)}
-              className="w-full bg-transparent border-none p-0 text-[14px] font-medium text-[#f1f1f1] placeholder:text-[#717171] focus:ring-0 outline-none"
+              type="file"
+              ref={videoInputRef}
+              className="hidden"
+              accept="video/mp4,video/quicktime,video/webm,audio/mp4,audio/wav,audio/mpeg"
+              onChange={(e) => handleVideoFile(e.target.files?.[0])}
             />
-          </div>
 
-          {/* Textarea */}
-          <textarea
-            placeholder={`Paste your script here… (Less Accurate)\n\nOr drop a video file anywhere on this card.`}
-            value={script}
-            onChange={(e) => setScript(e.target.value)}
-            className="w-full min-h-[180px] p-4 text-[14px] leading-relaxed text-[#f1f1f1] bg-[#1f1f1f] placeholder:text-[#3f3f3f] border-none focus:ring-0 outline-none resize-y"
-          />
-
-          {/* Script stats */}
-          {script.length > 0 && (
-            <div className="px-4 pb-2">
-              <ScriptStats script={script} />
-            </div>
-          )}
-
-          {/* Attached file chips */}
-          {(videoFile || loading === "transcribing") && (
-            <div className="px-4 pb-2 flex flex-wrap gap-2">
-              {loading === "transcribing" ? (
+            {loading === "transcribing" ? (
+              /* Transcribing state */
+              <div className="flex flex-col items-center justify-center py-16 px-6">
                 <TranscribeProgress />
-              ) : videoFile ? (
-                <div className="flex items-center gap-2 bg-[#282828] border border-[#3EA6FF]/30 rounded-[6px] px-2.5 py-1.5 pr-1">
-                  <FileVideo size={12} className="text-[#3EA6FF] shrink-0" />
-                  <span className="text-[12px] font-medium text-[#3EA6FF] truncate max-w-[180px]">
-                    {videoFile.name}
-                  </span>
-                  {videoData?.duration_seconds && (
-                    <span className="text-[11px] text-[#3EA6FF]/60">
-                      {fmtDur(videoData.duration_seconds)}
-                    </span>
-                  )}
-                  {videoData?.frame_count > 0 && (
-                    <span className="text-[10px] text-[#3EA6FF]/50">
-                      {videoData.frame_count} frames
-                    </span>
-                  )}
-                  <button
-                    onClick={removeVideo}
-                    className="p-1 hover:bg-[#3f3f3f] rounded-[4px] text-[#3EA6FF]/60 hover:text-[#3EA6FF] transition-colors ml-1"
-                  >
-                    <X size={11} />
-                  </button>
+                {videoFile && (
+                  <div className="mt-4 text-[12px] text-[#717171]">{videoFile.name}</div>
+                )}
+              </div>
+            ) : videoData ? (
+              /* File uploaded state */
+              <div className="flex flex-col items-center justify-center py-10 px-6">
+                <div className="w-14 h-14 rounded-full bg-[#173B25] border border-[#4CAF50]/30 flex items-center justify-center mb-3">
+                  <CheckCircle2 size={24} className="text-[#4CAF50]" />
                 </div>
-              ) : null}
-            </div>
-          )}
-
-          {/* Signals panel */}
-          <SignalsPanel
-            ytConnected={ytConnected}
-            hasVideo={!!videoData}
-            hasScript={hasScript}
-          />
-
-          {/* Toolbar */}
-          <div className="px-3 py-2.5 bg-[#282828] border-t border-[#3f3f3f] flex flex-wrap items-center justify-between gap-3">
-            <div className="flex items-center gap-1">
-              {/* Video upload button */}
-              <input
-                type="file"
-                ref={videoInputRef}
-                className="hidden"
-                accept="video/mp4,video/quicktime,video/webm,audio/mp4,audio/wav,audio/mpeg"
-                onChange={(e) => handleVideoFile(e.target.files?.[0])}
-              />
+                <div className="flex items-center gap-2 mb-1">
+                  <FileVideo size={14} className="text-[#3EA6FF]" />
+                  <span className="text-[14px] font-semibold text-[#f1f1f1] truncate max-w-[280px]">
+                    {videoFile?.name || "Video uploaded"}
+                  </span>
+                </div>
+                <div className="flex items-center gap-3 text-[12px] text-[#aaaaaa]">
+                  {videoData.duration_seconds && <span>{fmtDur(videoData.duration_seconds)}</span>}
+                  {videoData.frame_count > 0 && <span>{videoData.frame_count} frames</span>}
+                  {videoData.transcript && <span>Transcript ✓</span>}
+                </div>
+                <button
+                  onClick={removeVideo}
+                  className="mt-3 inline-flex items-center gap-1 text-[12px] text-[#717171] hover:text-[#FF0000] transition-colors"
+                >
+                  <X size={12} /> Remove
+                </button>
+              </div>
+            ) : (
+              /* Empty drop zone */
               <button
                 onClick={() => videoInputRef.current?.click()}
                 disabled={!!loading}
-                className="inline-flex items-center gap-1.5 text-[12px] font-medium text-[#aaaaaa] hover:text-[#f1f1f1] px-2 py-1.5 rounded-[6px] hover:bg-[#3f3f3f] disabled:opacity-50 transition-colors"
-                title="Upload video (.mp4, .mov, .webm) for Vision analysis"
+                className="w-full flex flex-col items-center justify-center py-16 px-6 cursor-pointer group"
               >
-                <FileVideo size={13} className="text-[#3EA6FF]" />
-                <span className="hidden sm:inline">Upload video</span>
-                <span className="text-[#717171] font-normal hidden sm:inline">
-                  (recommended)
+                <div className="w-14 h-14 rounded-full bg-[#282828] border border-[#3f3f3f] flex items-center justify-center mb-4 group-hover:border-[#717171] group-hover:bg-[#3f3f3f] transition-all">
+                  <Upload size={22} className="text-[#717171] group-hover:text-[#f1f1f1] transition-colors" />
+                </div>
+                <span className="text-[15px] text-[#717171] group-hover:text-[#aaaaaa] transition-colors">
+                  Drop your video here
+                </span>
+                <span className="text-[12px] text-[#3f3f3f] mt-1.5">
+                  MP4, MOV, WebM · Max 25MB
                 </span>
               </button>
-            </div>
-
-            <div className="flex items-center gap-2">
-              {/* Model selector */}
-              <div className="relative flex items-center bg-[#1f1f1f] border border-[#3f3f3f] rounded-[6px] px-2 py-1.5 hover:border-[#717171] transition-colors">
-                <Sparkles size={11} className="text-[#3EA6FF] mr-1.5 shrink-0" />
-                <select
-                  value={aiModel}
-                  onChange={(e) => setAiModel(e.target.value)}
-                  className="appearance-none bg-transparent border-none text-[12px] font-medium text-[#f1f1f1] pr-4 focus:ring-0 outline-none cursor-pointer"
-                >
-                  <option value="gemini-2.5-flash">Gemini 2.5 Flash</option>
-                  <option value="gemini-2.5-pro">Gemini 2.5 Pro</option>
-                </select>
-                <ChevronDown
-                  size={11}
-                  className="absolute right-2 text-[#717171] pointer-events-none"
-                />
+            )}
+          </div>
+        ) : (
+          /* ─── Script textarea ────────────────────────────────────── */
+          <div className="rounded-[12px] border border-[#3f3f3f] bg-[#1a1a1a] overflow-hidden focus-within:border-[#717171] transition-colors">
+            <textarea
+              placeholder="Paste your script here…"
+              value={script}
+              onChange={(e) => setScript(e.target.value)}
+              className="w-full min-h-[200px] p-5 text-[14px] leading-relaxed text-[#f1f1f1] bg-transparent placeholder:text-[#3f3f3f] border-none focus:ring-0 outline-none resize-y"
+            />
+            {script.length > 0 && (
+              <div className="px-5 pb-3">
+                <ScriptStats script={script} />
               </div>
+            )}
+          </div>
+        )}
 
-              {/* Analyze button */}
+        {/* Bottom bar: YouTube Connect + Model Selector + Analyze */}
+        <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
+          {/* Left side: YouTube Connect */}
+          <div className="flex items-center gap-2">
+            {ytConnected && ytProfile ? (
+              <div className="flex items-center gap-2 bg-[#1f1f1f] border border-[#3f3f3f] rounded-full px-3 py-1.5">
+                <div className="relative">
+                  {ytProfile.thumbnail ? (
+                    <img src={ytProfile.thumbnail} alt="" className="w-5 h-5 rounded-full object-cover" />
+                  ) : (
+                    <Youtube size={14} className="text-[#FF0000]" />
+                  )}
+                  <div className="absolute -bottom-0.5 -right-0.5 w-2 h-2 bg-[#4CAF50] rounded-full border border-[#0f0f0f]" />
+                </div>
+                <span className="text-[12px] font-medium text-[#aaaaaa] max-w-[100px] truncate">
+                  {ytProfile.title || "Connected"}
+                </span>
+              </div>
+            ) : (
               <button
-                onClick={submit}
-                disabled={!canSubmit}
-                className="inline-flex items-center gap-2 bg-[#3EA6FF] text-[#0f0f0f] px-4 py-1.5 rounded-[6px] text-[13px] font-bold hover:bg-[#65b8ff] active:bg-[#2a8de0] disabled:opacity-40 disabled:cursor-not-allowed transition-all"
+                onClick={connectYouTube}
+                className="inline-flex items-center gap-2 bg-[#1f1f1f] border border-[#3f3f3f] text-[#aaaaaa] hover:text-[#f1f1f1] hover:border-[#717171] px-3.5 py-1.5 rounded-full text-[13px] font-medium transition-colors"
               >
-                {loading === "analyzing" ? (
-                  <>
-                    <Loader2 size={13} className="animate-spin" />
-                    Analyzing…
-                  </>
-                ) : (
-                  <>
-                    <Send size={13} />
-                    Analyze
-                  </>
-                )}
+                <Youtube size={15} className="text-[#FF0000]" />
+                Connect
               </button>
+            )}
+          </div>
+
+          {/* Right side: Model + Analyze */}
+          <div className="flex items-center gap-2">
+            {/* Model selector */}
+            <div className="relative flex items-center bg-[#1f1f1f] border border-[#3f3f3f] rounded-full px-3 py-1.5 hover:border-[#717171] transition-colors">
+              <Sparkles size={11} className="text-[#3EA6FF] mr-1.5 shrink-0" />
+              <select
+                value={aiModel}
+                onChange={(e) => setAiModel(e.target.value)}
+                className="appearance-none bg-transparent border-none text-[12px] font-medium text-[#f1f1f1] pr-4 focus:ring-0 outline-none cursor-pointer"
+              >
+                {models.map((m) => (
+                  <option key={m.value} value={m.value}>
+                    {m.label}{m.free ? " (Free)" : ""}
+                  </option>
+                ))}
+              </select>
+              <ChevronDown
+                size={11}
+                className="absolute right-2.5 text-[#717171] pointer-events-none"
+              />
             </div>
+
+            {/* Analyze button */}
+            <button
+              onClick={submit}
+              disabled={!canSubmit}
+              className="inline-flex items-center gap-2 bg-[#3EA6FF] text-[#0f0f0f] px-5 py-1.5 rounded-full text-[13px] font-bold hover:bg-[#65b8ff] active:bg-[#2a8de0] disabled:opacity-40 disabled:cursor-not-allowed transition-all"
+            >
+              {loading === "analyzing" ? (
+                <>
+                  <Loader2 size={13} className="animate-spin" />
+                  Analyzing…
+                </>
+              ) : (
+                <>
+                  <Zap size={13} />
+                  Analyze
+                </>
+              )}
+            </button>
           </div>
         </div>
 
@@ -431,41 +476,25 @@ export default function InputSection({ onResult }) {
           </div>
         )}
 
-        {/* YouTube connect nudge — shown when no channel connected */}
-        {!ytConnected && (
-          <div className="mt-4 p-3 bg-[#1f1f1f] border border-[#3f3f3f] rounded-[8px] flex items-center justify-between gap-3">
-            <div className="flex items-start gap-2.5">
-              <Youtube size={14} className="text-[#FF0000] mt-0.5 shrink-0" />
-              <div>
-                <div className="text-[12px] font-medium text-[#f1f1f1]">
-                  Connect YouTube for richer analysis
-                </div>
-                <div className="text-[11px] text-[#717171] mt-0.5">
-                  Real CTR, audience retention, and channel history will
-                  personalize predictions.
-                </div>
-              </div>
+        {/* Example scripts (shown in script tab) */}
+        {tab === "script" && (
+          <div className="mt-8 text-center">
+            <div className="text-[11px] font-medium text-[#717171] uppercase tracking-wider mb-3">
+              Try a script example
+            </div>
+            <div className="flex flex-wrap justify-center gap-2">
+              {EXAMPLE_SCRIPTS.map((ex, i) => (
+                <button
+                  key={i}
+                  onClick={() => loadExample(i)}
+                  className="text-[12px] font-medium text-[#aaaaaa] bg-[#1f1f1f] border border-[#3f3f3f] px-3 py-1.5 rounded-full hover:text-[#f1f1f1] hover:bg-[#282828] hover:border-[#717171] transition-colors"
+                >
+                  {ex.name}
+                </button>
+              ))}
             </div>
           </div>
         )}
-
-        {/* Example scripts */}
-        <div className="mt-8 text-center">
-          <div className="text-[11px] font-medium text-[#717171] uppercase tracking-wider mb-3">
-            Try a script example
-          </div>
-          <div className="flex flex-wrap justify-center gap-2">
-            {EXAMPLE_SCRIPTS.map((ex, i) => (
-              <button
-                key={i}
-                onClick={() => loadExample(i)}
-                className="text-[12px] font-medium text-[#aaaaaa] bg-[#282828] border border-[#3f3f3f] px-3 py-1.5 rounded-[20px] hover:text-[#f1f1f1] hover:bg-[#3f3f3f] hover:border-[#717171] transition-colors"
-              >
-                {ex.name}
-              </button>
-            ))}
-          </div>
-        </div>
       </div>
     </section>
   );

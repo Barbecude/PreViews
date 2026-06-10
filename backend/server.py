@@ -20,12 +20,8 @@ from datetime import datetime, timezone, timedelta
 from typing import Optional, List, Dict, Any
 from pydantic import BaseModel
 
-from emergentintegrations.llm.chat import (
-    LlmChat,
-    UserMessage,
-    ImageContent,
-)
-from emergentintegrations.llm.openai.speech_to_text import OpenAISpeechToText
+from google import genai
+from google.genai import types
 
 from youtube_oauth import (
     build_auth_url,
@@ -35,6 +31,7 @@ from youtube_oauth import (
     build_authed_profile,
     is_oauth_configured,
 )
+from youtube_client import get_api_key, fetch_channel_profile
 
 
 ROOT_DIR = Path(__file__).parent
@@ -47,8 +44,17 @@ mongo_url = os.environ["MONGO_URL"]
 mongo_client = AsyncIOMotorClient(mongo_url)
 db = mongo_client[os.environ["DB_NAME"]]
 
-EMERGENT_LLM_KEY = os.environ.get("EMERGENT_LLM_KEY")
-CLAUDE_MODEL = "claude-sonnet-4-5-20250929"
+EMERGENT_LLM_KEY = os.environ.get("EMERGENT_LLM_KEY") or os.environ.get("GEMINI_API_KEY")
+
+# Model → (provider, model_name) routing
+MODEL_PROVIDERS = {
+    "gemini-2.5-flash": ("google", "gemini-2.5-flash"),
+    "gemini-2.5-pro": ("google", "gemini-2.5-pro"),
+    "claude-sonnet-4-20250514": ("anthropic", "claude-sonnet-4-20250514"),
+    "gpt-4o-mini": ("openai", "gpt-4o-mini"),
+    "gpt-4o": ("openai", "gpt-4o"),
+}
+DEFAULT_MODEL = "gemini-2.5-flash"
 
 ALLOWED_EXT_AV = {"mp3", "mp4", "mpeg", "mpga", "m4a", "wav", "webm", "mov"}
 MAX_FILE_SIZE_MB = 25
@@ -190,15 +196,12 @@ async def _analyze(
     if not EMERGENT_LLM_KEY:
         raise HTTPException(status_code=500, detail="LLM key not configured.")
 
-    chat = (
-        LlmChat(
-            api_key=EMERGENT_LLM_KEY,
-            session_id=uuid.uuid4().hex,
-            system_message=SYSTEM_PROMPT,
-        )
-        .with_model("google", model)
-        .with_params(max_tokens=5000)
-    )
+    provider, model_name = MODEL_PROVIDERS.get(model, ("google", DEFAULT_MODEL))
+
+    try:
+        client = genai.Client(api_key=EMERGENT_LLM_KEY)
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Failed to initialize GenAI client: {e}")
 
     parts = []
     if signals_used:
@@ -218,7 +221,15 @@ async def _analyze(
             "Timestamps (sec): " + ", ".join(str(f["timestamp_seconds"]) for f in frames) + "."
         )
         for f in frames:
-            file_contents.append(ImageContent(image_base64=f["b64"]))
+            try:
+                file_contents.append(
+                    types.Part.from_bytes(
+                        data=base64.b64decode(f["b64"]),
+                        mime_type="image/jpeg"
+                    )
+                )
+            except Exception:
+                pass
 
     user_text = (
         "Analyze the following for retention risk. Return ONLY the JSON object per schema.\n\n"
@@ -226,16 +237,30 @@ async def _analyze(
         + visual_intro
         + ("\n\nSCRIPT/TRANSCRIPT:\n---\n" + script + "\n---\n" if script else "\n\n(No script provided. Analyze from video / channel signals.)\n")
     )
+    
+    file_contents.append(types.Part.from_text(user_text))
 
-    msg = UserMessage(text=user_text, file_contents=file_contents)
-    raw = await chat.send_message(msg)
+    actual_model = model_name if provider == "google" else DEFAULT_MODEL
     try:
-        return _extract_json(raw)
+        response = client.models.generate_content(
+            model=actual_model,
+            contents=file_contents,
+            config=types.GenerateContentConfig(
+                system_instruction=SYSTEM_PROMPT,
+                temperature=0.3,
+            )
+        )
+        raw_text = response.text
+    except Exception as e:
+        logger.error(f"GenAI generation failed: {e}")
+        raise HTTPException(status_code=502, detail=f"LLM generation failed: {e}")
+    try:
+        return _extract_json(raw_text)
     except (json.JSONDecodeError, ValueError) as e:
-        logger.error(f"JSON parse failed: {e}\nRaw start: {raw[:400]}")
+        logger.error(f"JSON parse failed: {e}\nRaw start: {raw_text[:400]}")
         raise HTTPException(
             status_code=502,
-            detail=f"AI returned malformed JSON. Try again. Snippet: {raw[:200]}",
+            detail=f"AI returned malformed JSON. Try again. Snippet: {raw_text[:200]}",
         )
 
 
@@ -246,10 +271,11 @@ async def _analyze(
 async def root():
     return {
         "service": "PreViewers",
-        "model": CLAUDE_MODEL,
-        "youtube_data_api_configured": bool(get_yt_key()),
+        "default_model": DEFAULT_MODEL,
+        "available_models": list(MODEL_PROVIDERS.keys()),
+        "youtube_data_api_configured": bool(get_api_key()),
         "youtube_oauth_configured": is_oauth_configured(),
-        "version": "0.3",
+        "version": "0.4",
     }
 
 
@@ -540,13 +566,13 @@ class YouTubePublicConnectRequest(BaseModel):
 async def youtube_connect_public(req: YouTubePublicConnectRequest, request: Request):
     """Legacy path: connect a public channel by URL/handle using a server API key. No real analytics."""
     user = await require_user(request)
-    if not get_yt_key():
+    if not get_api_key():
         raise HTTPException(
             status_code=503,
             detail="Public YouTube API key not configured. For REAL analytics, use 'Connect with Google' instead.",
         )
     try:
-        data = await fetch_public_channel_profile(req.channel_url_or_handle)
+        data = await fetch_channel_profile(req.channel_url_or_handle)
     except RuntimeError as e:
         raise HTTPException(status_code=503, detail=str(e))
     except ValueError as e:
@@ -692,7 +718,7 @@ class UnifiedAnalyzeRequest(BaseModel):
     video_upload_id: Optional[str] = None  # from /api/transcribe
     use_channel_profile: bool = False
     title: Optional[str] = None
-    model: str = "gemini-2.5-flash"
+    model: str = DEFAULT_MODEL
 
 
 @api_router.post("/analyze")

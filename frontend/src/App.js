@@ -11,7 +11,6 @@ import RetentionChart from "@/components/RetentionChart";
 import CriticalMoments from "@/components/CriticalMoments";
 import SectionScores from "@/components/SectionScores";
 import RecommendationList from "@/components/RecommendationList";
-import PricingSection from "@/components/PricingSection";
 import Footer from "@/components/Footer";
 import AuthCallback from "@/components/AuthCallback";
 import { RotateCcw, Sparkles } from "lucide-react";
@@ -163,7 +162,6 @@ function PreViewersApp() {
         </section>
       )}
 
-      <PricingSection />
       <Footer />
       <Toaster richColors position="bottom-right" />
     </div>

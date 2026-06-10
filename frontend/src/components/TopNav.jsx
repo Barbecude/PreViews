@@ -50,13 +50,11 @@ export default function TopNav({ user, onLogout, onScrollTo }) {
           onClick={() => onScrollTo?.("top")}
           className="flex items-center gap-2"
         >
-          <div className="w-6 h-6 rounded-[5px] bg-[#f1f1f1] flex items-center justify-center text-[#0f0f0f] text-[11px] font-bold">P</div>
-          <span className="text-[15px] font-semibold text-[#f1f1f1] tracking-tight">PreViewers</span>
+          <span className="text-[15px] font-semibold text-[#f1f1f1] tracking-tight">previewers.ai</span>
         </button>
 
         <div className="hidden sm:flex items-center gap-1">
           <button onClick={() => onScrollTo?.("analyze")} className="text-[13px] text-[#aaaaaa] hover:text-[#f1f1f1] px-3 py-1.5 rounded-[6px] hover:bg-[#282828] transition-colors">Analyze</button>
-          <button data-testid={NAV.pricingLink} onClick={() => onScrollTo?.("pricing")} className="text-[13px] text-[#aaaaaa] hover:text-[#f1f1f1] px-3 py-1.5 rounded-[6px] hover:bg-[#282828] transition-colors">Pricing</button>
         </div>
 
         <div className="flex items-center gap-2 sm:gap-4">
