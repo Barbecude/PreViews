@@ -5,11 +5,8 @@ html, body, #root {
 
 body {
   margin: 0;
-  font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
-  background-color: #ffffff;
-  color: #37352f;
 }
 
 /* Hide scrollbar visual noise but keep functionality */
@@ -73,9 +70,9 @@ body {
 
 /* Recharts default text color override */
 .recharts-text {
-  fill: #787774 !important;
+  fill: var(--color-muted-foreground) !important;
   font-size: 11px !important;
-  font-family: Inter, sans-serif !important;
+  font-family: 'Inter Variable', sans-serif !important;
 }
 .recharts-cartesian-axis-line { stroke: transparent !important; }
 .recharts-cartesian-axis-tick-line { stroke: transparent !important; }

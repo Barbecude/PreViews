@@ -238,7 +238,7 @@ async def _analyze(
         + ("\n\nSCRIPT/TRANSCRIPT:\n---\n" + script + "\n---\n" if script else "\n\n(No script provided. Analyze from video / channel signals.)\n")
     )
     
-    file_contents.append(types.Part.from_text(user_text))
+    file_contents.append(types.Part.from_text(text=user_text))
 
     actual_model = model_name if provider == "google" else DEFAULT_MODEL
     try:
@@ -847,3 +847,4 @@ app.add_middleware(
 @app.on_event("shutdown")
 async def shutdown_db_client():
     mongo_client.close()
+

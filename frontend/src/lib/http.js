@@ -9,10 +9,10 @@ const inFlight = new Map(); // url → AbortController (for per-URL deduplicatio
  * 2. Same origin as the frontend (for co-hosted setups)
  */
 function getBackendUrl() {
-  const env = process.env.REACT_APP_BACKEND_URL;
+  const env = import.meta.env.VITE_BACKEND_URL;
   if (env && env !== "undefined") return env.replace(/\/+$/, "");
-  // Fallback for local MVP: assume backend is running on port 8000
-  return "http://localhost:8000";
+  // Fallback for local MVP: assume backend is running on port 8099
+  return "http://localhost:8099";
 }
 
 export const BACKEND = getBackendUrl();

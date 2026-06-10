@@ -1,5 +1,15 @@
 import React from "react";
 import { RESULTS } from "@/constants/testIds";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
+import { Progress } from "@/components/ui/progress";
 
 const fmt = (s) => {
   const m = Math.floor(s / 60);
@@ -8,14 +18,10 @@ const fmt = (s) => {
 };
 
 const ScoreBar = ({ score }) => {
-  const tone =
-    score >= 75 ? "#4CAF50" : score >= 50 ? "#E09033" : "#FF0000";
   return (
     <div className="flex items-center gap-2 min-w-[120px]">
-      <div className="flex-1 h-1.5 rounded-full bg-[#3f3f3f] overflow-hidden">
-        <div className="h-full rounded-full" style={{ width: `${score}%`, background: tone }} />
-      </div>
-      <span className="text-[12px] text-[#f1f1f1] tabular-nums w-8 text-right font-bold">{score}</span>
+      <Progress value={score} className="flex-1 h-1.5" />
+      <span className="text-xs text-foreground tabular-nums w-8 text-right font-bold">{score}</span>
     </div>
   );
 };
@@ -23,34 +29,36 @@ const ScoreBar = ({ score }) => {
 export default function SectionScores({ sections = [] }) {
   if (!sections.length) return null;
   return (
-    <div className="bg-[#1f1f1f] border border-[#3f3f3f] rounded-[8px] p-5">
-      <h3 className="text-[15px] font-bold text-[#f1f1f1] mb-3">Section breakdown</h3>
-      <div className="overflow-x-auto">
-        <table data-testid={RESULTS.sectionsTable} className="w-full text-left text-[14px]">
-          <thead>
-            <tr className="text-[12px] uppercase tracking-wider text-[#aaaaaa]">
-              <th className="font-bold py-2 pr-2 border-b border-[#3f3f3f]">Section</th>
-              <th className="font-bold py-2 pr-2 border-b border-[#3f3f3f]">Range</th>
-              <th className="font-bold py-2 pr-2 border-b border-[#3f3f3f]">Score</th>
-              <th className="font-bold py-2 border-b border-[#3f3f3f]">Notes</th>
-            </tr>
-          </thead>
-          <tbody>
+    <Card className="border-border bg-card">
+      <CardHeader className="pb-3">
+        <CardTitle className="text-[15px] font-bold text-foreground">Section breakdown</CardTitle>
+      </CardHeader>
+      <CardContent>
+        <Table data-testid={RESULTS.sectionsTable}>
+          <TableHeader>
+            <TableRow className="border-border hover:bg-transparent">
+              <TableHead className="font-bold uppercase text-xs tracking-wider">Section</TableHead>
+              <TableHead className="font-bold uppercase text-xs tracking-wider">Range</TableHead>
+              <TableHead className="font-bold uppercase text-xs tracking-wider">Score</TableHead>
+              <TableHead className="font-bold uppercase text-xs tracking-wider">Notes</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
             {sections.map((s, i) => (
-              <tr key={i} className="border-b border-[#3f3f3f] hover:bg-[#282828] transition-colors">
-                <td className="py-2.5 pr-2 text-[#f1f1f1] font-bold">{s.name}</td>
-                <td className="py-2.5 pr-2 text-[#aaaaaa] font-mono text-[12px]">
+              <TableRow key={i} className="border-border">
+                <TableCell className="font-bold text-foreground">{s.name}</TableCell>
+                <TableCell className="font-mono text-xs text-muted-foreground">
                   {fmt(s.start_seconds || 0)} – {fmt(s.end_seconds || 0)}
-                </td>
-                <td className="py-2.5 pr-2">
+                </TableCell>
+                <TableCell>
                   <ScoreBar score={Math.round(s.score ?? 0)} />
-                </td>
-                <td className="py-2.5 text-[#aaaaaa] text-[13px]">{s.notes}</td>
-              </tr>
+                </TableCell>
+                <TableCell className="text-sm text-muted-foreground">{s.notes}</TableCell>
+              </TableRow>
             ))}
-          </tbody>
-        </table>
-      </div>
-    </div>
+          </TableBody>
+        </Table>
+      </CardContent>
+    </Card>
   );
 }

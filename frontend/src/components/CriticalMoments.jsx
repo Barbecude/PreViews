@@ -1,11 +1,14 @@
 import React, { useMemo, useState } from "react";
 import { AlertTriangle, ArrowDownRight, Zap, Filter, Sparkles, Repeat, HelpCircle, Hourglass } from "lucide-react";
 import { RESULTS } from "@/constants/testIds";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 
 const SEVERITY_STYLE = {
-  high: { text: "#FF0000", bg: "#421717", label: "High" },
-  medium: { text: "#E09033", bg: "#422A17", label: "Medium" },
-  low: { text: "#3EA6FF", bg: "#1F3142", label: "Low" },
+  high: { text: "text-destructive", bg: "bg-destructive/10", label: "High", badgeVariant: "destructive" },
+  medium: { text: "text-orange-500", bg: "bg-orange-500/10", label: "Medium", badgeVariant: "default" },
+  low: { text: "text-primary", bg: "bg-primary/10", label: "Low", badgeVariant: "secondary" },
 };
 
 const TYPE_ICON = {
@@ -28,20 +31,18 @@ const TYPE_LABEL = {
   strong_moment: "Strong moment",
 };
 
-const FilterBtn = ({ active, count, onClick, label, color, testId }) => (
-  <button
+const FilterBtn = ({ active, count, onClick, label, colorClass, testId }) => (
+  <Button
+    variant={active ? "default" : "outline"}
+    size="sm"
     data-testid={testId}
     onClick={onClick}
-    className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-[6px] text-[12px] border transition-colors ${
-      active
-        ? "bg-[#f1f1f1] text-[#0f0f0f] border-[#f1f1f1] font-bold"
-        : "bg-[#282828] text-[#aaaaaa] border-[#3f3f3f] hover:bg-[#3f3f3f] hover:text-[#f1f1f1]"
-    }`}
+    className="h-7 text-xs px-2.5 rounded-full"
   >
-    {color && <span className="w-2 h-2 rounded-full" style={{ background: color }} />}
+    {colorClass && <span className={`w-2 h-2 rounded-full mr-1.5 ${colorClass}`} />}
     {label}
-    <span className={`ml-1 text-[11px] ${active ? "text-[#0f0f0f]/80" : "text-[#717171]"}`}>{count}</span>
-  </button>
+    <span className={`ml-1 text-[10px] ${active ? "text-primary-foreground/80" : "text-muted-foreground"}`}>{count}</span>
+  </Button>
 );
 
 const severityRank = { high: 0, medium: 1, low: 2 };
@@ -67,62 +68,64 @@ export default function CriticalMoments({ moments = [] }) {
   }, [moments, filter]);
 
   return (
-    <div className="bg-[#1f1f1f] border border-[#3f3f3f] rounded-[8px] p-5">
-      <div className="flex items-baseline justify-between mb-4">
-        <h3 className="text-[15px] font-bold text-[#f1f1f1]">Critical moments</h3>
-        <div className="flex items-center gap-1.5 text-[12px] text-[#aaaaaa]">
+    <Card className="border-border bg-card">
+      <CardHeader className="pb-3 flex flex-row items-center justify-between">
+        <CardTitle className="text-[15px] font-bold text-foreground">Critical moments</CardTitle>
+        <div className="flex items-center gap-1.5 text-xs text-muted-foreground font-normal">
           <Filter size={12} /> Severity
         </div>
-      </div>
+      </CardHeader>
 
-      <div className="flex flex-wrap gap-1.5 mb-4">
-        <FilterBtn testId={RESULTS.filterAll} active={filter === "all"} count={counts.all} onClick={() => setFilter("all")} label="All" />
-        <FilterBtn testId={RESULTS.filterHigh} active={filter === "high"} count={counts.high} onClick={() => setFilter("high")} label="High" color="#FF0000" />
-        <FilterBtn testId={RESULTS.filterMedium} active={filter === "medium"} count={counts.medium} onClick={() => setFilter("medium")} label="Medium" color="#E09033" />
-        <FilterBtn testId={RESULTS.filterLow} active={filter === "low"} count={counts.low} onClick={() => setFilter("low")} label="Low" color="#3EA6FF" />
-      </div>
-
-      {sorted.length === 0 ? (
-        <div className="text-center py-10 text-[13px] text-[#aaaaaa]">
-          No critical moments flagged at this severity.
+      <CardContent>
+        <div className="flex flex-wrap gap-2 mb-4">
+          <FilterBtn testId={RESULTS.filterAll} active={filter === "all"} count={counts.all} onClick={() => setFilter("all")} label="All" />
+          <FilterBtn testId={RESULTS.filterHigh} active={filter === "high"} count={counts.high} onClick={() => setFilter("high")} label="High" colorClass="bg-destructive" />
+          <FilterBtn testId={RESULTS.filterMedium} active={filter === "medium"} count={counts.medium} onClick={() => setFilter("medium")} label="Medium" colorClass="bg-orange-500" />
+          <FilterBtn testId={RESULTS.filterLow} active={filter === "low"} count={counts.low} onClick={() => setFilter("low")} label="Low" colorClass="bg-primary" />
         </div>
-      ) : (
-        <ul data-testid={RESULTS.criticalMomentsList} className="divide-y divide-[#3f3f3f]">
-          {sorted.map((m, i) => {
-            const sev = SEVERITY_STYLE[m.severity] || SEVERITY_STYLE.low;
-            const Icon = TYPE_ICON[m.type] || AlertTriangle;
-            return (
-              <li
-                key={i}
-                data-testid={`${RESULTS.criticalMomentItem}-${i}`}
-                className="py-3 flex items-start gap-3 hover:bg-[#282828] -mx-2 px-2 rounded-[4px] transition-colors"
-              >
-                <div className="w-9 h-9 rounded-[6px] flex items-center justify-center shrink-0 border" style={{ background: sev.bg, borderColor: sev.text }}>
-                  <Icon size={16} style={{ color: sev.text }} />
-                </div>
-                <div className="flex-1 min-w-0">
-                  <div className="flex items-center gap-2 flex-wrap">
-                    <span className="font-mono text-[13px] font-bold text-[#f1f1f1]">{m.timestamp_label || "0:00"}</span>
-                    <span className="inline-flex items-center px-1.5 py-0.5 rounded-[4px] text-[11px] font-bold border" style={{ color: sev.text, background: sev.bg, borderColor: sev.text }}>
-                      {sev.label}
-                    </span>
-                    <span className="inline-flex items-center px-1.5 py-0.5 rounded-[4px] text-[11px] text-[#aaaaaa] bg-[#282828] border border-[#3f3f3f]">
-                      {TYPE_LABEL[m.type] || m.type}
-                    </span>
+
+        {sorted.length === 0 ? (
+          <div className="text-center py-10 text-sm text-muted-foreground">
+            No critical moments flagged at this severity.
+          </div>
+        ) : (
+          <ul data-testid={RESULTS.criticalMomentsList} className="divide-y divide-border">
+            {sorted.map((m, i) => {
+              const sev = SEVERITY_STYLE[m.severity] || SEVERITY_STYLE.low;
+              const Icon = TYPE_ICON[m.type] || AlertTriangle;
+              return (
+                <li
+                  key={i}
+                  data-testid={`${RESULTS.criticalMomentItem}-${i}`}
+                  className="py-3 flex items-start gap-3 hover:bg-secondary/30 -mx-2 px-2 rounded-md transition-colors"
+                >
+                  <div className={`w-9 h-9 rounded-md flex items-center justify-center shrink-0 border ${sev.bg} border-${m.severity === 'high' ? 'destructive' : m.severity === 'medium' ? 'orange-500' : 'primary'}/30`}>
+                    <Icon size={16} className={sev.text} />
                   </div>
-                  <div className="mt-1.5 text-[14px] text-[#f1f1f1]">{m.description}</div>
-                  {m.suggestion && (
-                    <div className="mt-1.5 text-[13px] text-[#aaaaaa] bg-[#282828] p-2 rounded-[6px] border border-[#3f3f3f]">
-                      <span className="text-[#3EA6FF] font-bold">Fix · </span>
-                      {m.suggestion}
+                  <div className="flex-1 min-w-0">
+                    <div className="flex items-center gap-2 flex-wrap">
+                      <span className="font-mono text-sm font-bold text-foreground">{m.timestamp_label || "0:00"}</span>
+                      <Badge variant={sev.badgeVariant} className="text-[10px] px-1.5 py-0 h-5">
+                        {sev.label}
+                      </Badge>
+                      <Badge variant="outline" className="text-[10px] text-muted-foreground px-1.5 py-0 h-5">
+                        {TYPE_LABEL[m.type] || m.type}
+                      </Badge>
                     </div>
-                  )}
-                </div>
-              </li>
-            );
-          })}
-        </ul>
-      )}
-    </div>
+                    <div className="mt-1.5 text-sm text-foreground">{m.description}</div>
+                    {m.suggestion && (
+                      <div className="mt-2 text-[13px] text-muted-foreground bg-secondary/50 p-2.5 rounded-md border border-border">
+                        <span className="text-primary font-bold">Fix · </span>
+                        {m.suggestion}
+                      </div>
+                    )}
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+        )}
+      </CardContent>
+    </Card>
   );
 }

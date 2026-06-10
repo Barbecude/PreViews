@@ -43,7 +43,7 @@ export default function AuthCallback({ onAuthenticated }) {
   }, [onAuthenticated]);
 
   return (
-    <div className="min-h-screen flex items-center justify-center text-[14px] text-[#787774]">
+    <div className="min-h-screen flex items-center justify-center text-sm text-muted-foreground">
       <Loader2 size={18} className="animate-spin mr-2" /> Signing you in…
     </div>
   );
