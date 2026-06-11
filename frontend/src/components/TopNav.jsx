@@ -57,7 +57,7 @@ export default function TopNav({ user, onLogout, onScrollTo }) {
       }
     } catch (e) {
       if (e.name === "AbortError" || e.message.includes("aborted")) {
-        return; 
+        return;
       }
       console.error(e);
       toast.error(e.message || "Failed to initiate YouTube connection");
@@ -83,7 +83,7 @@ export default function TopNav({ user, onLogout, onScrollTo }) {
             {t('about')}
           </Button>
           <a href="/become-viewer" className="text-sm font-medium text-muted-foreground hover:text-foreground px-3">
-            Become a Viewer
+            Jadilah Penonton
           </a>
         </div>
 
@@ -91,13 +91,13 @@ export default function TopNav({ user, onLogout, onScrollTo }) {
           <div className="flex items-center gap-3">
             {(!user || !ytProfile) ? (
               <Button
-                variant="secondary"
+                variant="outline"
                 size="sm"
                 onClick={connectYouTubeOAuth}
-                className="font-bold"
+                className="font-bold border-none !bg-white !text-black hover:!bg-neutral-200"
               >
                 <img src="/icon/google.png" alt="Google" className="w-4 h-4 mr-2 object-contain shrink-0" />
-                Login
+                Masuk
               </Button>
             ) : (
               <DropdownMenu>
@@ -122,7 +122,7 @@ export default function TopNav({ user, onLogout, onScrollTo }) {
                       <div className="text-[15px] font-bold text-foreground truncate max-w-[200px]">{ytProfile.title}</div>
                       <div className="text-xs text-muted-foreground mt-0.5">
                         {hasRealAnalytics ? (
-                          <span className="flex items-center gap-1 text-emerald-500"><Check size={12}/> Analytics Connected</span>
+                          <span className="flex items-center gap-1 text-emerald-500"><Check size={12} /> Analytics Connected</span>
                         ) : (
                           <span>Public Data Only</span>
                         )}
@@ -150,7 +150,7 @@ export default function TopNav({ user, onLogout, onScrollTo }) {
                     <span>Last Synced:</span>
                     <span>{ytProfileData?.updated_at ? new Date(ytProfileData.updated_at).toLocaleString() : 'Just now'}</span>
                   </div>
-                  
+
                   <DropdownMenuSeparator />
                   <DropdownMenuItem onClick={connectYouTubeOAuth} className="cursor-pointer justify-center text-xs mt-2">
                     {hasRealAnalytics ? "Refresh Connection" : "Upgrade to Analytics Access"}
@@ -158,7 +158,7 @@ export default function TopNav({ user, onLogout, onScrollTo }) {
                 </DropdownMenuContent>
               </DropdownMenu>
             )}
-            
+
             {user && (
               <div className="hidden sm:flex items-center gap-2 pr-1 border-r border-border mr-1">
                 {user.picture && (
@@ -169,7 +169,7 @@ export default function TopNav({ user, onLogout, onScrollTo }) {
                 )}
               </div>
             )}
-            
+
             {user && (
               <Button
                 variant="ghost"

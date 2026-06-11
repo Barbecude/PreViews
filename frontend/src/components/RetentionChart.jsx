@@ -31,7 +31,7 @@ const CustomTooltip = ({ active, payload }) => {
   if (!active || !payload || !payload.length) return null;
   const p = payload[0].payload;
   return (
-    <Card className="shadow-lg border-border bg-card px-3 py-2 text-xs border">
+    <Card className="shadow-lg border-border bg-card px-3 py-2 text-xs border rounded-md">
       <div className="text-muted-foreground">{fmt(p.time_seconds)}</div>
       <div className="font-bold text-foreground">{p.retention_percent}% retention</div>
       {p.label && <div className="text-[11px] text-muted-foreground mt-0.5">{p.label}</div>}
@@ -39,7 +39,7 @@ const CustomTooltip = ({ active, payload }) => {
   );
 };
 
-export default function RetentionChart({ data = [], criticalMoments = [] }) {
+export default function RetentionChart({ data = [], criticalMoments = [], previewMode = false }) {
   const safeData = useMemo(() => {
     return (data || [])
       .filter((p) => typeof p.time_seconds === "number" && typeof p.retention_percent === "number")
@@ -57,20 +57,22 @@ export default function RetentionChart({ data = [], criticalMoments = [] }) {
   }, [xMax]);
 
   return (
-    <Card data-testid={RESULTS.chartContainer} className="w-full bg-card border-border">
-      <CardHeader className="pb-0 mb-3">
-        <div className="flex items-baseline justify-between">
-          <CardTitle className="text-[15px] font-bold text-foreground">
-            Retention curve <span className="text-xs font-normal text-muted-foreground">· directional estimate</span>
-          </CardTitle>
-          <div className="text-xs text-muted-foreground">Time axis in mm:ss</div>
-        </div>
-      </CardHeader>
+    <Card data-testid={RESULTS.chartContainer} className={previewMode ? "w-full border-0 shadow-none bg-transparent" : "w-full bg-card border-border"}>
+      {!previewMode && (
+        <CardHeader className="pb-0 mb-3">
+          <div className="flex items-baseline justify-between">
+            <CardTitle className="text-[15px] font-bold text-foreground">
+              Kurva Retensi <span className="text-xs font-normal text-muted-foreground">· estimasi direksional</span>
+            </CardTitle>
+            <div className="text-xs text-muted-foreground">Sumbu waktu dalam mm:ss</div>
+          </div>
+        </CardHeader>
+      )}
       
-      <CardContent>
+      <CardContent className={previewMode ? "p-0" : ""}>
         <div style={{ width: "100%", height: 280 }}>
           <ResponsiveContainer>
-            <AreaChart data={safeData} margin={{ top: 12, right: 16, left: -8, bottom: 0 }}>
+            <AreaChart data={safeData} margin={{ top: 12, right: 16, left: 0, bottom: 0 }}>
               <defs>
                 <linearGradient id="retentionFill" x1="0" y1="0" x2="0" y2="1">
                   <stop offset="0%" stopColor="var(--color-primary)" stopOpacity={0.15} />
@@ -95,7 +97,7 @@ export default function RetentionChart({ data = [], criticalMoments = [] }) {
                 tickFormatter={(v) => `${v}%`}
                 tickLine={false}
                 axisLine={false}
-                width={42}
+                width={48}
                 stroke="var(--color-muted-foreground)"
                 fontSize={12}
               />
@@ -142,17 +144,19 @@ export default function RetentionChart({ data = [], criticalMoments = [] }) {
           </ResponsiveContainer>
         </div>
 
-        <div className="flex flex-wrap items-center gap-4 mt-3 pt-3 border-t border-border">
-          <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
-            <span className="w-2.5 h-2.5 rounded-full bg-destructive" /> High severity
+        {!previewMode && (
+          <div className="flex flex-wrap items-center gap-4 mt-3 pt-3 border-t border-border">
+            <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
+              <span className="w-2.5 h-2.5 rounded-full bg-destructive" /> Keparahan Tinggi
+            </div>
+            <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
+              <span className="w-2.5 h-2.5 rounded-full bg-[#f59e0b]" /> Sedang
+            </div>
+            <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
+              <span className="w-2.5 h-2.5 rounded-full bg-primary" /> Rendah
+            </div>
           </div>
-          <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
-            <span className="w-2.5 h-2.5 rounded-full bg-[#f59e0b]" /> Medium
-          </div>
-          <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
-            <span className="w-2.5 h-2.5 rounded-full bg-primary" /> Low
-          </div>
-        </div>
+        )}
       </CardContent>
     </Card>
   );

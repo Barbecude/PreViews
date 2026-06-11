@@ -15,27 +15,27 @@ export default function Footer({ onScrollTo }) {
 
           <div className="flex items-center flex-wrap gap-6">
             <a href="/become-viewer" className="text-sm font-medium text-muted-foreground hover:text-foreground transition-colors">
-              Become a Viewer
+              Jadilah Penonton
             </a>
-            <button 
+            <button
               onClick={() => onScrollTo?.("top")}
               className="text-sm font-medium text-muted-foreground hover:text-foreground transition-colors"
             >
               Top
             </button>
-            <button 
+            <button
               onClick={() => onScrollTo?.("about")}
               className="text-sm font-medium text-muted-foreground hover:text-foreground transition-colors"
             >
               About
             </button>
-            <button 
+            <button
               onClick={() => onScrollTo?.("analyze")}
               className="text-sm font-medium text-muted-foreground hover:text-foreground transition-colors"
             >
               Analyze
             </button>
-            <button 
+            <button
               onClick={() => onScrollTo?.("top")}
               className="flex items-center justify-center w-8 h-8 rounded-full bg-secondary text-secondary-foreground hover:bg-secondary/80 transition-colors"
               title="Back to top"

@@ -6,9 +6,9 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 
 const SEVERITY_STYLE = {
-  high: { text: "text-destructive", bg: "bg-destructive/10", label: "High", badgeVariant: "destructive" },
-  medium: { text: "text-orange-500", bg: "bg-orange-500/10", label: "Medium", badgeVariant: "default" },
-  low: { text: "text-primary", bg: "bg-primary/10", label: "Low", badgeVariant: "secondary" },
+  high: { text: "text-destructive", bg: "bg-destructive/10", label: "Tinggi", badgeVariant: "destructive" },
+  medium: { text: "text-orange-500", bg: "bg-orange-500/10", label: "Sedang", badgeVariant: "default" },
+  low: { text: "text-primary", bg: "bg-primary/10", label: "Rendah", badgeVariant: "secondary" },
 };
 
 const TYPE_ICON = {
@@ -70,23 +70,23 @@ export default function CriticalMoments({ moments = [] }) {
   return (
     <Card className="border-border bg-card">
       <CardHeader className="pb-3 flex flex-row items-center justify-between">
-        <CardTitle className="text-[15px] font-bold text-foreground">Critical moments</CardTitle>
+        <CardTitle className="text-[15px] font-bold text-foreground">Momen Kritis</CardTitle>
         <div className="flex items-center gap-1.5 text-xs text-muted-foreground font-normal">
-          <Filter size={12} /> Severity
+          <Filter size={12} /> Tingkat Keparahan
         </div>
       </CardHeader>
 
       <CardContent>
         <div className="flex flex-wrap gap-2 mb-4">
-          <FilterBtn testId={RESULTS.filterAll} active={filter === "all"} count={counts.all} onClick={() => setFilter("all")} label="All" />
-          <FilterBtn testId={RESULTS.filterHigh} active={filter === "high"} count={counts.high} onClick={() => setFilter("high")} label="High" colorClass="bg-destructive" />
-          <FilterBtn testId={RESULTS.filterMedium} active={filter === "medium"} count={counts.medium} onClick={() => setFilter("medium")} label="Medium" colorClass="bg-orange-500" />
-          <FilterBtn testId={RESULTS.filterLow} active={filter === "low"} count={counts.low} onClick={() => setFilter("low")} label="Low" colorClass="bg-primary" />
+          <FilterBtn testId={RESULTS.filterAll} active={filter === "all"} count={counts.all} onClick={() => setFilter("all")} label="Semua" />
+          <FilterBtn testId={RESULTS.filterHigh} active={filter === "high"} count={counts.high} onClick={() => setFilter("high")} label="Tinggi" colorClass="bg-destructive" />
+          <FilterBtn testId={RESULTS.filterMedium} active={filter === "medium"} count={counts.medium} onClick={() => setFilter("medium")} label="Sedang" colorClass="bg-orange-500" />
+          <FilterBtn testId={RESULTS.filterLow} active={filter === "low"} count={counts.low} onClick={() => setFilter("low")} label="Rendah" colorClass="bg-primary" />
         </div>
 
         {sorted.length === 0 ? (
           <div className="text-center py-10 text-sm text-muted-foreground">
-            No critical moments flagged at this severity.
+            Tidak ada momen kritis pada tingkat ini.
           </div>
         ) : (
           <ul data-testid={RESULTS.criticalMomentsList} className="divide-y divide-border">
@@ -104,13 +104,17 @@ export default function CriticalMoments({ moments = [] }) {
                   </div>
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center gap-2 flex-wrap">
-                      <span className="font-mono text-sm font-bold text-foreground">{m.timestamp_label || "0:00"}</span>
+                      <span className="font-mono text-sm font-bold text-foreground">
+                        {m.timestamp_label || `${Math.floor((m.timestamp_seconds || 0) / 60)}:${Math.floor((m.timestamp_seconds || 0) % 60).toString().padStart(2, '0')}`}
+                      </span>
                       <Badge variant={sev.badgeVariant} className="text-[10px] px-1.5 py-0 h-5">
                         {sev.label}
                       </Badge>
-                      <Badge variant="outline" className="text-[10px] text-muted-foreground px-1.5 py-0 h-5">
-                        {TYPE_LABEL[m.type] || m.type}
-                      </Badge>
+                      {m.type && (
+                        <Badge variant="outline" className="text-[10px] text-muted-foreground px-1.5 py-0 h-5">
+                          {TYPE_LABEL[m.type] || m.type}
+                        </Badge>
+                      )}
                     </div>
                     <div className="mt-1.5 text-sm text-foreground">{m.description}</div>
                     {m.suggestion && (

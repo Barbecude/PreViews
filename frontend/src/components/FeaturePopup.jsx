@@ -10,7 +10,7 @@ export default function FeaturePopup() {
 
   useEffect(() => {
     const handleTrigger = () => {
-      const hasSeen = localStorage.getItem("seen_real_audience_popup");
+      const hasSeen = localStorage.getItem("seen_real_audience_popup_v2");
       if (!hasSeen) {
         setShow(true);
       }
@@ -22,16 +22,8 @@ export default function FeaturePopup() {
   if (!show) return null;
 
   const handleClose = () => {
-    localStorage.setItem("seen_real_audience_popup", "true");
+    localStorage.setItem("seen_real_audience_popup_v2", "true");
     setShow(false);
-    toast("Tertarik coba penonton sungguhan?", {
-      description: "Bergabung dengan daftar tunggu Real Audience untuk menguji retensi videomu nanti.",
-      action: {
-        label: "Join Waitlist",
-        onClick: () => navigate("/real-audience")
-      },
-      duration: 10000,
-    });
   };
 
   const handleJoin = () => {
@@ -50,13 +42,19 @@ export default function FeaturePopup() {
           <X size={16} />
         </button>
 
-        <img src="/retention-illustration.png" alt="Real Audience Illustration" className="w-full h-auto object-cover bg-secondary/30" />
+        <div className="relative">
+          <img src="/retention-illustration.png" alt="Real Audience Illustration" className="w-full h-auto object-cover bg-secondary/30" />
+          
+          <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/20 to-transparent pointer-events-none" />
+          
+          <div className="absolute bottom-4 right-4 sm:bottom-6 sm:right-6 text-right">
+            <h2 className="text-2xl sm:text-3xl md:text-4xl font-extrabold tracking-tight text-white drop-shadow-lg leading-[1.1]">
+              Real Audience,<br/>Real Retention
+            </h2>
+          </div>
+        </div>
         
-        <div className="p-6 sm:p-8 text-center">
-          <h2 className="text-xl font-semibold leading-none tracking-tight mb-3">
-          Real Audience, Real Retention
-        </h2>
-        
+        <div className="p-6 sm:p-8 text-center pt-6">
         <p className="text-sm font-medium text-foreground mb-3">
           Lihat Kapan Penonton Asli Mulai Bosan
         </p>

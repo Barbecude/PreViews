@@ -44,17 +44,9 @@ export default function BecomeViewer() {
   if (!user) {
     return (
       <div className="min-h-screen bg-background">
-        <nav className="border-b border-border bg-background/50 backdrop-blur-xl sticky top-0 z-10">
-          <div className="max-w-[1200px] mx-auto px-6 h-14 flex items-center">
-            <Button variant="ghost" size="sm" onClick={() => navigate("/")} className="-ml-3 text-muted-foreground hover:text-foreground">
-              <ArrowLeft size={16} className="mr-2" />
-              Kembali
-            </Button>
-            <span className="ml-auto text-sm font-medium">Become a Viewer</span>
-          </div>
-        </nav>
+
         <div className="max-w-4xl mx-auto px-6 py-20 text-center animate-in fade-in slide-in-from-bottom-4 duration-700">
-          <h1 className="text-4xl md:text-5xl font-extrabold tracking-tight mb-6">Bantu Kreator, Dapatkan Benefit</h1>
+          <h1 className="text-4xl md:text-5xl font-extrabold tracking-tight mb-6">Bantu Kreator dan Dapatkan Benefit</h1>
           <p className="text-lg text-muted-foreground mb-12 max-w-2xl mx-auto">
             Sebagai penonton, tugasmu sangat mudah: cukup tonton video sebelum di-publish dan berikan respons jujur. Feedback organik darimu akan membantu kreator memperbaiki retensi mereka, dan kamu bisa mendapatkan berbagai benefit eksklusif!
           </p>
@@ -90,7 +82,7 @@ export default function BecomeViewer() {
             <ArrowLeft size={16} className="mr-2" />
             Kembali
           </Button>
-          <span className="ml-auto text-sm font-medium">Become a Viewer</span>
+          <span className="ml-auto text-sm font-medium">Jadilah Penonton</span>
         </div>
       </nav>
 

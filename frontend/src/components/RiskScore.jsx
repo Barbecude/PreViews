@@ -5,9 +5,9 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 
 const tone = (score) => {
-  if (score >= 7) return { label: "High retention", icon: ShieldCheck, badgeVariant: "default" };
-  if (score >= 4) return { label: "Moderate retention", icon: AlertTriangle, badgeVariant: "secondary" };
-  return { label: "Low retention", icon: ShieldAlert, badgeVariant: "destructive" };
+  if (score >= 7) return { label: "Retensi Tinggi", icon: ShieldCheck, badgeVariant: "default" };
+  if (score >= 4) return { label: "Retensi Sedang", icon: AlertTriangle, badgeVariant: "secondary" };
+  return { label: "Retensi Rendah", icon: ShieldAlert, badgeVariant: "destructive" };
 };
 
 const Arc = ({ value }) => {
@@ -42,7 +42,7 @@ const Arc = ({ value }) => {
   );
 };
 
-export default function RiskScore({ analysis }) {
+export default function RiskScore({ analysis, title }) {
   const score = analysis.retention_score !== undefined 
     ? Number(analysis.retention_score) 
     : (analysis.risk_score !== undefined ? 10 - Number(analysis.risk_score) : 5);
@@ -65,12 +65,12 @@ export default function RiskScore({ analysis }) {
           </div>
 
           <div className="flex-1 min-w-0">
-            <div className="text-xs uppercase tracking-wider text-muted-foreground">Retention score</div>
+            <div className="text-xs uppercase tracking-wider text-muted-foreground">Skor Retensi</div>
             <h2 className="text-2xl sm:text-3xl font-bold text-foreground mt-1 leading-snug flex items-center gap-2">
-              Predicted viewer retention
+              {title || "Prediksi Retensi Penonton"}
             </h2>
             {analysis.summary_paragraph && (
-              <p data-testid={RESULTS.summary} className="mt-3 text-sm sm:text-[15px] text-foreground leading-relaxed">
+              <p data-testid={RESULTS.summary} className="mt-3 text-sm sm:text-[15px] text-foreground leading-relaxed ">
                 {analysis.summary_paragraph}
               </p>
             )}
@@ -81,7 +81,7 @@ export default function RiskScore({ analysis }) {
                  <Card className="p-4 bg-secondary/30 shadow-none border-border">
                     <div className="flex items-center gap-2 text-xs font-bold text-foreground mb-2 uppercase tracking-wider">
                       <History size={14} className="text-primary" />
-                      Previous Content
+                      Konten Sebelumnya
                     </div>
                     <p className="text-[13px] text-muted-foreground leading-relaxed whitespace-pre-wrap">
                       {analysis.comparison_against_previous}
@@ -92,7 +92,7 @@ export default function RiskScore({ analysis }) {
                   <Card className="p-4 bg-secondary/30 shadow-none border-border">
                     <div className="flex items-center gap-2 text-xs font-bold text-foreground mb-2 uppercase tracking-wider">
                       <BarChart3 size={14} className="text-primary" />
-                      Channel Analytics
+                      Analisis Channel
                     </div>
                     <p className="text-[13px] text-muted-foreground leading-relaxed whitespace-pre-wrap">
                       {analysis.historical_correlation}

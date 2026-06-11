@@ -20,7 +20,7 @@ export default function RecommendationList({ recommendations = [] }) {
   return (
     <Card className="border-border bg-card">
       <CardHeader className="pb-3 flex flex-row items-baseline justify-between">
-        <CardTitle className="text-[15px] font-bold text-foreground">Recommendations</CardTitle>
+        <CardTitle className="text-[15px] font-bold text-foreground">Rekomendasi</CardTitle>
         <div className="text-xs text-muted-foreground font-normal">{sorted.length} total</div>
       </CardHeader>
       <CardContent>
@@ -40,7 +40,7 @@ export default function RecommendationList({ recommendations = [] }) {
                   <div className="flex items-center gap-2 flex-wrap">
                     <div className="text-sm font-bold text-foreground">{r.title}</div>
                     <Badge variant={impact.badgeVariant} className="text-[10px] px-1.5 py-0 h-5 capitalize">
-                      {r.impact ? `${r.impact} impact` : "impact"}
+                      {r.impact ? `Dampak ${r.impact === 'high' ? 'tinggi' : r.impact === 'medium' ? 'sedang' : 'rendah'}` : "Dampak"}
                     </Badge>
                   </div>
                   <div className="mt-1.5 text-sm text-muted-foreground leading-relaxed">{r.description}</div>
@@ -56,7 +56,7 @@ export default function RecommendationList({ recommendations = [] }) {
             onClick={() => setExpanded((v) => !v)}
             className="mt-4 h-auto p-0 text-sm font-bold text-primary"
           >
-            {expanded ? "Show fewer" : `Show all ${sorted.length}`}
+            {expanded ? "Tampilkan lebih sedikit" : `Tampilkan semua ${sorted.length}`}
           </Button>
         )}
       </CardContent>

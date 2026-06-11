@@ -55,8 +55,8 @@ const ID = {
   connect_youtube: "Koneksikan YouTube",
   
   // Hero
-  hero_title: "Tangkap Bagian Membosankan Sebelum Upload.",
-  hero_subtitle: "Simulasikan penonton untuk menemukan menit ke berapa retensi turun dan perbaiki sebelum videomu masuk YouTube.",
+  hero_title: "Lihat Kapan Penonton Mulai Bosan Menonton",
+  hero_subtitle: "Simulasikan penonton untuk menemukan menit ke berapa retensi turun lalu perbaiki sebelum videomu tayang.",
   
   // Tabs
   tab_media: "Media",

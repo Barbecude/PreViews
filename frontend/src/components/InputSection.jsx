@@ -12,10 +12,10 @@ import {
   Activity,
   Play,
   Type,
-  FileText,
   Upload,
   Zap,
   Eye,
+  Lock,
 } from "lucide-react";
 import { postFormData, postJson, getJson, BACKEND } from "@/lib/http";
 import { EXAMPLE_SCRIPTS } from "@/lib/examples";
@@ -30,6 +30,24 @@ import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
 import { useNavigate } from "react-router-dom";
 import Aurora from "./Aurora";
+import RetentionChart from "@/components/RetentionChart";
+
+// ─── Dummy Data for Preview ────────────────────────────────────────────────
+const DUMMY_RETENTION_DATA = [
+  { time_seconds: 0, retention_percent: 100 },
+  { time_seconds: 30, retention_percent: 92 },
+  { time_seconds: 60, retention_percent: 88 },
+  { time_seconds: 90, retention_percent: 85 },
+  { time_seconds: 120, retention_percent: 80 },
+  { time_seconds: 135, retention_percent: 55 },
+  { time_seconds: 150, retention_percent: 52 },
+  { time_seconds: 180, retention_percent: 49 },
+  { time_seconds: 210, retention_percent: 45 },
+];
+
+const DUMMY_MOMENTS = [
+  { timestamp_seconds: 135, severity: "high" }
+];
 
 // ─── Model definitions ──────────────────────────────────────────────────────
 
@@ -102,6 +120,12 @@ function TranscribeProgress({ progress }) {
   ];
   const [stage, setStage] = useState(0);
   useEffect(() => {
+    const hasSeenPopup = localStorage.getItem("seen_real_audience_popup_v2");
+    if (!hasSeenPopup) {
+      setTimeout(() => {
+        window.dispatchEvent(new Event("trigger_feature_popup"));
+      }, 1500);
+    }
     const interval = setInterval(() => {
       setStage((s) => {
         if (progress < 100) return 0;
@@ -291,11 +315,7 @@ export default function InputSection({ user, onResult }) {
       return;
     }
 
-    const hasSeenPopup = localStorage.getItem("seen_real_audience_popup");
-    if (!hasSeenPopup) {
-      window.dispatchEvent(new Event("trigger_feature_popup"));
-      return;
-    }
+
 
     setLoading("analyzing");
     setTimeout(() => {
@@ -351,7 +371,7 @@ export default function InputSection({ user, onResult }) {
         style={{ maskImage: "linear-gradient(to bottom, black 20%, transparent 100%)", WebkitMaskImage: "linear-gradient(to bottom, black 20%, transparent 100%)" }}
       >
         <Aurora
-          colorStops={["#7cff67", "#000000", "#ff2727"]}
+          colorStops={["#6366f1", "#000000", "#a855f7"]}
           blend={0.5}
           amplitude={1.0}
           speed={0.2}
@@ -365,8 +385,8 @@ export default function InputSection({ user, onResult }) {
             onClick={() => navigate('/real-audience')}
             className="mb-8 rounded-full text-foreground hover:bg-accent hover:text-accent-foreground border-border/60 shadow-sm transition-all"
           >
-            <Badge variant="secondary" className="mr-2 h-5 px-1.5 font-semibold">NEW</Badge>
-            Real Audience, Real Retention. Join Waitlist &rarr;
+            <Badge variant="secondary" className="mr-2 h-5 px-1.5 font-semibold">Baru</Badge>
+            Audiens Asli, Retensi Asli. Coba Sekarang &rarr;
           </Button>
           
           <h1 className="text-4xl md:text-5xl lg:text-6xl font-extrabold text-foreground tracking-tight leading-[1.1] mb-6">
@@ -375,14 +395,58 @@ export default function InputSection({ user, onResult }) {
           <p className="text-lg sm:text-xl text-muted-foreground leading-relaxed max-w-2xl">
             {t('hero_subtitle')}
           </p>
+
+          <div className="flex items-center justify-center gap-3 mt-8">
+            <div className="flex -space-x-3">
+              <img className="w-9 h-9 rounded-full border-[3px] border-background object-cover" src="https://i.pravatar.cc/100?img=33" alt="Creator" />
+              <img className="w-9 h-9 rounded-full border-[3px] border-background object-cover" src="https://i.pravatar.cc/100?img=47" alt="Creator" />
+              <img className="w-9 h-9 rounded-full border-[3px] border-background object-cover" src="https://i.pravatar.cc/100?img=12" alt="Creator" />
+              <img className="w-9 h-9 rounded-full border-[3px] border-background object-cover" src="https://i.pravatar.cc/100?img=41" alt="Creator" />
+              <div className="w-9 h-9 rounded-full border-[3px] border-background bg-secondary flex items-center justify-center text-[10px] font-bold text-muted-foreground">+</div>
+            </div>
+            <div className="text-sm font-medium text-muted-foreground text-left leading-tight">
+              Dipercaya oleh <span className="text-foreground font-bold">500+</span> creator<br/>
+              untuk optimasi retensi.
+            </div>
+          </div>
+          
+          <Button 
+            size="lg" 
+            className="mt-10 rounded-full h-12 px-8 text-base font-bold shadow-xl"
+            onClick={() => document.getElementById('upload-area')?.scrollIntoView({ behavior: 'smooth', block: 'center' })}
+          >
+            Mulai Analisis Gratis ↓
+          </Button>
         </div>
 
-        <Tabs value={tab} onValueChange={setTab} className="w-full">
-          {/* Tab switcher */}
+        {/* Visual Payoff - Real Chart Preview */}
+        <div className="w-full max-w-2xl mx-auto mb-16 relative animate-in fade-in zoom-in-95 duration-1000 delay-300">
+          <div className="absolute inset-0 bg-primary/20 blur-3xl rounded-full" />
+          <div className="relative rounded-2xl shadow-2xl overflow-hidden bg-card border border-border border-2 p-4">
+            
+            <div className="relative">
+              <div className="pointer-events-none sm:pointer-events-auto">
+                <RetentionChart data={DUMMY_RETENTION_DATA} criticalMoments={DUMMY_MOMENTS} previewMode={true} />
+              </div>
+              
+              <div className="absolute top-2 left-1/2 -translate-x-1/2 bg-card border border-border shadow-md text-[10px] sm:text-xs font-medium px-3 py-1.5 rounded-md z-10 pointer-events-none flex items-center gap-1.5 whitespace-nowrap">
+                <span className="text-muted-foreground">2:15</span>
+                <div className="w-px h-3 bg-border mx-0.5"></div>
+                <AlertTriangle size={14} className="text-destructive" />
+                <span className="text-foreground">Penonton Bosan <span className="text-destructive font-bold">(-25%)</span></span>
+              </div>
+            </div>
+            
+          </div>
+        </div>
+
+        <div id="upload-area" className="scroll-mt-24">
+          <Tabs value={tab} onValueChange={setTab} className="w-full">
+            {/* Tab switcher */}
           <div className="flex justify-center mb-8">
-            <TabsList className="grid w-full max-w-md grid-cols-2 rounded-full h-12 p-1 bg-secondary/60 border border-border/40 shadow-sm">
-              <TabsTrigger value="video" className="rounded-full text-sm font-medium">{t('tab_media')}</TabsTrigger>
-              <TabsTrigger value="script" className="rounded-full text-sm font-medium">{t('tab_script')}</TabsTrigger>
+            <TabsList className="flex w-full max-w-sm rounded-full bg-secondary/60 shadow-sm mx-auto">
+              <TabsTrigger value="video" className="flex-1 rounded-full h-full text-sm font-medium">{t('tab_media')}</TabsTrigger>
+              <TabsTrigger value="script" className="flex-1 rounded-full h-full text-sm font-medium">{t('tab_script')}</TabsTrigger>
             </TabsList>
           </div>
 
@@ -480,6 +544,11 @@ export default function InputSection({ user, onResult }) {
                   <span className="text-xs text-muted-foreground/60 mt-1.5">
                     {t('drop_subtitle')}
                   </span>
+                  
+                  <div className="flex items-center gap-1.5 mt-5 text-[11px] font-medium text-muted-foreground/80 bg-secondary/40 border border-border/50 px-3 py-1.5 rounded-full">
+                    <Lock size={12} />
+                    <span>{lang === "id" ? "FIle otomatis dihapus setelah analisis." : "Secure. Files are automatically deleted after analysis."}</span>
+                  </div>
                 </button>
               )}
             </div>
@@ -610,6 +679,7 @@ export default function InputSection({ user, onResult }) {
             <AlertDescription className="text-sm">{error}</AlertDescription>
           </Alert>
         )}
+        </div>
       </div>
     </section>
   );
