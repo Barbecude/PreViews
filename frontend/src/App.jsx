@@ -1,32 +1,40 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
-import { BrowserRouter } from "react-router-dom";
+import { BrowserRouter, Routes, Route, useNavigate } from "react-router-dom";
 import { Toaster } from "sonner";
 import { toast } from "sonner";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import TopNav from "@/components/TopNav";
 import InputSection from "@/components/InputSection";
 import RiskScore from "@/components/RiskScore";
-import SubScores from "@/components/SubScores";
 import RetentionChart from "@/components/RetentionChart";
 import CriticalMoments from "@/components/CriticalMoments";
-import SectionScores from "@/components/SectionScores";
 import RecommendationList from "@/components/RecommendationList";
+import RecentAnalyses from "@/components/RecentAnalyses";
 import Footer from "@/components/Footer";
+import About from "@/pages/About";
+import RealAudience from "@/pages/RealAudience";
+import BecomeViewer from "@/pages/BecomeViewer";
 import AuthCallback from "@/components/AuthCallback";
-import { RotateCcw, Sparkles } from "lucide-react";
+import CookieBanner from "@/components/CookieBanner";
+import FeaturePopup from "@/components/FeaturePopup";
+import { RotateCcw, Sparkles, X } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { getJson, postJson, BACKEND } from "@/lib/http";
 import { RESULTS } from "@/constants/testIds";
 import "@/App.css";
 
 function PreViewersApp() {
   const queryClient = useQueryClient();
+  const navigate = useNavigate();
   const [result, setResult] = useState(null); // { analysis, title, method }
   const resultRef = useRef(null);
   const inputRef = useRef(null);
 
   // -------- Auth via React Query (avoids set-state-in-effect) ---------
-  const isAuthCallback =
-    typeof window !== "undefined" && window.location.hash?.includes("session_id=");
+  const [isProcessingAuth, setIsProcessingAuth] = useState(
+    typeof window !== "undefined" && window.location.hash?.includes("session_id=")
+  );
 
   const { data: user } = useQuery({
     queryKey: ["auth-me"],
@@ -37,7 +45,7 @@ function PreViewersApp() {
         return null;
       }
     },
-    enabled: !isAuthCallback,
+    enabled: !isProcessingAuth,
     retry: false,
     staleTime: 60_000,
   });
@@ -89,26 +97,42 @@ function PreViewersApp() {
     if (el) el.scrollIntoView({ behavior: "smooth", block: "start" });
   }, []);
 
-  const onResult = useCallback((payload) => {
+  const onResult = useCallback((payload, isRestore = false) => {
     setResult(payload);
-    setTimeout(() => {
-      resultRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
-    }, 100);
+    
+    // Save to local storage for history only if it's new
+    if (!isRestore) {
+      try {
+        const stored = localStorage.getItem("previewers_history");
+      let history = stored ? JSON.parse(stored) : [];
+      const newItem = {
+        id: Date.now().toString(),
+        title: payload.title,
+        model: payload.model || payload.analysis?.model || "AI",
+        score: payload.analysis?.retention_score ?? payload.analysis?.risk_score ?? payload.analysis?.score ?? 0,
+        created_at: new Date().toISOString(),
+        payload: payload
+      };
+      history = [newItem, ...history].slice(0, 50); // Keep last 50
+      localStorage.setItem("previewers_history", JSON.stringify(history));
+      } catch (e) {
+        console.error("Failed to save history", e);
+      }
+    }
+
   }, []);
 
   const reset = () => {
     setResult(null);
-    setTimeout(() => {
-      inputRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
-    }, 50);
   };
 
   const handleAuthenticated = (u) => {
     if (u) queryClient.setQueryData(["auth-me"], u);
-    window.location.hash = "";
+    window.history.replaceState({}, "", window.location.pathname + window.location.search);
+    setIsProcessingAuth(false);
   };
 
-  if (isAuthCallback) {
+  if (isProcessingAuth) {
     return <AuthCallback onAuthenticated={handleAuthenticated} />;
   }
 
@@ -117,53 +141,81 @@ function PreViewersApp() {
       <TopNav
         user={user || null}
         onLogout={handleLogout}
-        onScrollTo={scrollTo}
+        onScrollTo={(target) => {
+          if (target === "about") {
+            navigate("/about");
+            window.scrollTo(0, 0);
+          } else {
+            navigate("/");
+            setTimeout(() => scrollTo(target), 50);
+          }
+        }}
       />
 
-      {/* Go straight into the app — no hero, no scrolling */}
-      <div ref={inputRef}>
-        <InputSection
-          user={user || null}
-          onResult={onResult}
-        />
-      </div>
-
-      {result && (
-        <section ref={resultRef} className="bg-background border-t border-border">
-          <div className="max-w-[900px] mx-auto px-6 sm:px-10 py-14 sm:py-20 space-y-6">
-            <div className="flex items-start justify-between gap-4">
-              <div className="min-w-0">
-                <div className="flex items-center gap-2 text-xs text-muted-foreground mb-1">
-                  <Sparkles size={12} className="text-primary" />
-                  <span>Analysis result · signals: {result.method}</span>
-                </div>
-                <h1 className="text-2xl sm:text-3xl font-bold text-foreground truncate">{result.title}</h1>
-              </div>
-              <button
-                data-testid={RESULTS.analyzeAnother}
-                onClick={reset}
-                className="inline-flex items-center gap-2 bg-secondary text-secondary-foreground border border-border px-3 py-1.5 rounded-md text-[13px] font-bold hover:bg-secondary/80 transition-colors shrink-0"
-              >
-                <RotateCcw size={13} />
-                Analyze another
-              </button>
+      <Routes>
+        <Route path="/about" element={<About />} />
+        <Route path="/real-audience" element={<RealAudience />} />
+        <Route path="/become-viewer" element={<BecomeViewer />} />
+        <Route path="/" element={
+          <>
+            {/* Go straight into the app — no hero, no scrolling */}
+            <div ref={inputRef}>
+              <InputSection
+                user={user || null}
+                onResult={onResult}
+              />
             </div>
 
-            <RiskScore analysis={result.analysis} />
-            <SubScores analysis={result.analysis} />
-            <RetentionChart
-              data={result.analysis.retention_curve}
-              criticalMoments={result.analysis.critical_moments}
-            />
-            <CriticalMoments moments={result.analysis.critical_moments} />
-            <SectionScores sections={result.analysis.section_scores} />
-            <RecommendationList recommendations={result.analysis.recommendations} />
-          </div>
-        </section>
-      )}
+            <RecentAnalyses onRestore={onResult} />
 
-      <Footer />
+            <Dialog open={!!result} onOpenChange={(open) => { if (!open) reset(); }}>
+              <DialogContent showCloseButton={false} className="max-w-[95vw] md:max-w-[900px] w-full max-h-[90vh] overflow-y-auto p-0 border-border bg-background rounded-2xl sm:rounded-[32px]">
+                <div className="px-5 sm:px-10 py-8 sm:py-12 space-y-6">
+                  <div className="flex items-center justify-between gap-4">
+                    <div className="min-w-0">
+                      <h1 className="text-2xl sm:text-3xl font-bold text-foreground truncate">{result?.title}</h1>
+                    </div>
+                    <Button 
+                      variant="ghost" 
+                      size="icon" 
+                      onClick={reset} 
+                      className="shrink-0 rounded-full h-10 w-10 text-muted-foreground hover:text-foreground hover:bg-secondary/80 bg-secondary/30 transition-colors"
+                      title="Close Analysis"
+                    >
+                      <X size={20} />
+                    </Button>
+                  </div>
+
+                  {result && (
+                    <>
+                      <RiskScore analysis={result.analysis} />
+                      <RetentionChart
+                        data={result.analysis.retention_curve}
+                        criticalMoments={result.analysis.critical_moments}
+                      />
+                      <CriticalMoments moments={result.analysis.critical_moments} />
+                      <RecommendationList recommendations={result.analysis.recommendations} />
+                    </>
+                  )}
+                </div>
+              </DialogContent>
+            </Dialog>
+          </>
+        } />
+      </Routes>
+
+      <Footer onScrollTo={(target) => {
+          if (target === "about") {
+            navigate("/about");
+            window.scrollTo(0, 0);
+          } else {
+            navigate("/");
+            setTimeout(() => scrollTo(target), 50);
+          }
+        }} />
       <Toaster richColors position="bottom-right" />
+      <CookieBanner />
+      <FeaturePopup />
     </div>
   );
 }

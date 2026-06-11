@@ -1,43 +1,44 @@
 export const EXAMPLE_SCRIPTS = [
   {
-    name: "iPhone 16 Pro Review",
-    text: `[HOOK 0:00] Everyone is talking about the new AI features on the iPhone 16 Pro, but after using it for a month, I found a fatal flaw no one is mentioning.
+    name: "Misteri Hilangnya Pendaki",
+    text: `[00:00] Pernah nggak sih kalian ngebayangin, lagi asik-asiknya naik gunung sama temen-temen, eh tiba-tiba satu orang hilang gitu aja tanpa jejak? Nggak ada barang yang ketinggalan, nggak ada suara teriakan, bener-bener lenyap kayak ditelan bumi.
 
-[INTRO 0:20] Welcome back to the channel. Today we're doing a deep dive into the iPhone 16 Pro. We'll cover the battery life, the new camera button, and why the thermal performance might be a dealbreaker.
+[00:30] Halo semuanya, balik lagi sama gue. Hari ini kita bakal bahas satu kasus yang sempet bikin geger jagat maya beberapa tahun lalu, dan jujur aja, pas gue riset kasus ini, bulu kuduk gue merinding banget.
 
-[CAMERA 1:15] Let's start with the camera. The new dedicated shutter button is honestly a game changer for quick snaps, but the 5x telephoto lens struggles in low light compared to last year's model.
+[01:15] Kejadian ini bermula di tahun 2018. Ada rombongan mahasiswa dari salah satu kampus di Jakarta yang mutusin buat muncak ke Gunung Salak. Total mereka ada tujuh orang. Empat cowok, tiga cewek. Kita sebut aja ketuanya si Bima. Bima ini emang udah sering banget naik gunung, jadi dia ngerasa udah cukup pro buat mimpin rombongan ini.
 
-[PERFORMANCE 3:00] Now, about that A18 Pro chip. Yes, benchmark scores are off the charts. But when editing 4K video in LumaFusion, the phone gets uncomfortably hot after just 10 minutes. 
+[02:40] Hari pertama pendakian berjalan super lancar. Cuaca cerah, angin juga sepoi-sepoi. Mereka sempet bikin vlog juga yang sekarang jadi barang bukti polisi. Di vlog itu, korban, sebut aja namanya Rio, kelihatan paling semangat. Dia selalu jalan paling depan.
 
-[CONCLUSION 5:30] So, should you upgrade? If you have a 14 or 15, absolutely not. The AI features aren't ready yet. Save your money. Drop a like if this saved you $1000!`,
-    context: "Tech review channel, 18-35 audience.",
+[04:10] Masuk hari kedua, cuaca mulai berubah drastis. Tiba-tiba kabut turun tebel banget, jarak pandang cuma sisa dua meter. Nah, di titik inilah keanehan mulai terjadi. Bima nyuruh semuanya buat berhenti dan bikin barisan rapat biar nggak ada yang kepisah.
+
+[06:00] Waktu mereka lagi istirahat di pos tiga, Rio bilang dia mau buang air kecil ke semak-semak di deket situ. Bima udah ngingetin, "Yo, jangan jauh-jauh, kabut lagi tebel nih." Rio cuma ngangguk dan jalan masuk ke balik pohon besar.
+
+[08:20] Lima menit berlalu. Sepuluh menit berlalu. Rio nggak balik-balik. Temen-temennya mulai panik dong. Bima akhirnya mutusin buat nyusul Rio ke arah semak-semak tadi. Dan kalian tau apa yang dia temuin? 
+
+[10:15] Nggak ada apa-apa. Kosong. Cuma ada botol minum Rio yang geletak di atas lumut. Bima teriak-teriak manggil nama Rio, tapi yang bales cuma suara gema dari lembah. Mereka cari keliling selama hampir dua jam sebelum akhirnya mutusin buat turun dan lapor ke tim SAR.
+
+[12:30] Pencarian besar-besaran dilakuin selama dua minggu penuh. Libatin anjing pelacak, warga lokal, sampe tim relawan dari luar kota. Tapi hasilnya? Nihil. Rio hilang tanpa jejak. Ada warga lokal yang bilang kalo Rio mungkin "diambil" sama penunggu sana karena dia ngomong kasar pas lagi buang air. Tapi secara logika, ke mana hilangnya cowok dewasa di area yang sebenarnya nggak terlalu curam?
+
+[14:00] Sampai video ini dibuat, kasus Rio masih belum ditutup. Keluarganya masih nungguin kepulangan Rio tiap tahun. Kalo kalian punya teori soal apa yang sebenernya terjadi sama Rio, coba tulis di kolom komentar di bawah. Jangan lupa like dan subscribe, kita ketemu lagi di video minggu depan. Stay safe semuanya.`,
+    context: "Video storytelling / misteri, audiens remaja-dewasa, pembawaan natural dan tegang.",
   },
   {
-    name: "Day in the Life: Software Engineer",
-    text: `[MORNING 0:00] It's 6:30 AM in Seattle. Before I even look at code, I have to get my mind right. That means a double espresso and a 30-minute run.
+    name: "Review Makanan Kaki Lima",
+    text: `[00:00] Gila sih, hari ini gue nemu satu warung bakso yang ngantrinya ngalah-ngalahin antrian pembagian sembako. Maksud gue, lihat dong ini jam dua siang, panas terik, tapi orang rela berdiri sejam cuma buat semangkok bakso urat!
 
-[COMMUTE 1:15] Traffic is terrible today. I'm listening to a podcast on system design while stuck on the I-5. Sometimes I wonder why we still commute when my entire job is in the cloud.
+[01:00] Halo sobat makan! Balik lagi bareng gue. Hari ini kita lagi ada di daerah Jakarta Selatan, tepatnya di sebuah gang sempit yang katanya nyimpen salah satu hidden gem kuliner terenak di Jakarta. Namanya Bakso Pak Kumis.
 
-[OFFICE 2:30] Made it to the office. First order of business: standup meeting. "What did you do yesterday, what are you doing today, any blockers?" The usual corporate ritual.
+[03:20] Jujur gue awalnya skeptis ya. Apa bedanya sih bakso ini sama bakso gerobakan lain? Tapi pas gue ngobrol sama bapaknya tadi, ternyata rahasianya ada di kuah kaldu tulang sapi yang dimasak non-stop selama 12 jam. Bayangin, 12 jam bro! Pantesan wanginya dari ujung gang udah kecium.
 
-[CODING 4:00] Finally, headphone time. I'm currently debugging a memory leak in our microservices architecture. It's frustrating, but fixing it feels like solving a massive puzzle.
+[05:45] Oke, pesenan gue udah dateng nih. Satu porsi komplit pakai mie kuning, tahu, dan tetelan yang melimpah banget. Mari kita coba kuahnya dulu ya sebelum diracik. Bismillah... Wah! Gile, ini kuahnya bold banget. Rasa gurih dagingnya berasa banget, tapi nggak bikin eneg.
 
-[EVENING 6:30] Wrapping up for the day. I didn't write much code, but I deleted a lot of bad code, which is arguably better. Thanks for watching, don't forget to subscribe!`,
-    context: "Personal vlog, tech career focus, 18-30 audience.",
-  },
-  {
-    name: "Top 5 AI Tools for 2024",
-    text: `[HOOK 0:00] ChatGPT is great, but it's just the tip of the iceberg. Here are 5 hidden AI tools that will actually save you 20 hours a week.
+[08:10] Sekarang kita coba tokoh utamanya, si bakso urat ukuran jumbo ini. Teksturnya... wow, garing di luar tapi dagingnya padat di dalem. Uratnya juga nggak alot sama sekali, gampang banget dikunyah. Ini pantes sih kalo orang rela ngantri panas-panasan.
 
-[TOOL 1 0:45] Tool number one is Perplexity AI. Stop Googling things and getting recipe blogs. Perplexity gives you cited, direct answers instantly.
+[10:30] Gue tambahin sambelnya nih ya, kata orang sini sambelnya juara. Wah, pedesnya nampol gila! Keringet gue udah segede-gede jagung nih. Tapi beneran bikin nagih.
 
-[TOOL 2 1:30] Number two: Midjourney V6. The text generation inside images is finally usable. I generated my entire presentation deck using this in 10 minutes.
+[12:00] Kesimpulannya? Dengan harga cuma 25 ribu per porsi, ini bener-bener worth it banget buat dicoba. Kalo kalian lagi main ke daerah sini, wajib banget mampir. Nilai dari gue 9 per 10!
 
-[TOOL 3 2:45] Number three is ElevenLabs. Their voice cloning is so good it's almost scary. You can use it to narrate your videos without ever buying a microphone.
-
-[TOOL 4 4:00] Tool four: GitHub Copilot. If you're a developer and not using this, you are working too hard. It literally writes boilerplate for you.
-
-[TOOL 5 5:15] And number five... Claude 3 Opus. For long-form writing and coding, it completely destroys GPT-4. Try the prompt I left in the description and see for yourself.`,
-    context: "Tech listicle, productivity, fast-paced.",
-  },
+[13:30] Makasih udah nemenin gue makan siang hari ini. Jangan lupa pencet tombol subscribe dan share video ini ke grup keluarga kalian biar pada ngiler. Sampai jumpa di kulineran berikutnya, bye!`,
+    context: "Food vlogger, casual, audiens umum.",
+  }
 ];

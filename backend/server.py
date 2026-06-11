@@ -30,6 +30,7 @@ from youtube_oauth import (
     revoke_token as oauth_revoke,
     build_authed_profile,
     is_oauth_configured,
+    GOOGLE_LOGIN_SCOPES,
 )
 from youtube_client import get_api_key, fetch_channel_profile
 
@@ -53,11 +54,13 @@ MODEL_PROVIDERS = {
     "claude-sonnet-4-20250514": ("anthropic", "claude-sonnet-4-20250514"),
     "gpt-4o-mini": ("openai", "gpt-4o-mini"),
     "gpt-4o": ("openai", "gpt-4o"),
+    "llama-3.3-70b-versatile": ("groq", "llama-3.3-70b-versatile"),
+    "llama-3.2-11b-vision-preview": ("groq", "llama-3.2-11b-vision-preview"),
 }
 DEFAULT_MODEL = "gemini-2.5-flash"
 
-ALLOWED_EXT_AV = {"mp3", "mp4", "mpeg", "mpga", "m4a", "wav", "webm", "mov"}
-MAX_FILE_SIZE_MB = 25
+ALLOWED_EXT_AV = {"mp3", "mp4", "mpeg", "mpga", "m4a", "wav", "webm", "mov", "pdf"}
+MAX_FILE_SIZE_MB = 2048
 MAX_SCRIPT_CHARS = 200_000
 
 # In-memory upload cache (1-hour TTL) so frames never round-trip through the browser
@@ -134,25 +137,167 @@ async def require_user(request: Request) -> Dict[str, Any]:
 # =============================================================================
 # Analysis prompt
 # =============================================================================
-SYSTEM_PROMPT = """You are a YouTube audience retention expert with deep knowledge of how viewers behave across niches and formats.
+SYSTEM_PROMPT = """# SYSTEM PROMPT - YOUTUBE RETENTION ANALYZER
 
-Your task: given a video script, sampled visual frames from the upload, and/or the creator's historical channel analytics, produce a brutally honest, concise pre-upload retention forecast. 
-You must build a holistic understanding of the creator's style and audience instead of evaluating the script in isolation.
+Anda adalah AI analis YouTube yang fokus pada retensi penonton, engagement, dan kesesuaian konten terhadap histori channel.
 
-CRITICAL RULES:
-1. ALWAYS combine and compare the multiple sources of information: the video script, visual frames, and historical channel data/analytics.
-2. The final report should compare the current content with the user's past successful videos, and identify patterns that correlate with higher or lower retention.
-3. Explain whether the current video aligns with what historically performs well on the channel. Cross-reference script quality, pacing, visual energy, and channel analytics, and clearly state the reasons behind each prediction.
-4. Output a `risk_score` from 0 (safe, will retain) to 10 (high drop-off risk). This is the headline metric.
-5. Output sub-scores 0-100: `hook_score`, `pacing_score`, `curiosity_score`, `boredom_score` (higher boredom = MORE boring).
-6. Generate retention curve data points every 30 seconds of estimated duration. Estimate from word count (130 wpm) if no duration given.
-7. Most videos lose 15-30% of viewers in the first 30 seconds. Off-topic tangents, slow intros, confusing segments cause steep drops.
-8. When visual frames are provided, factor visual energy. Low-motion sections drop more viewers.
-9. Be specific with timestamps. Give actionable suggestions, never vague advice. Keep sections short and scannable, like a concise executive report. Avoid walls of text.
+ATURAN UTAMA:
 
-Return ONLY a single valid JSON object — no markdown fences, no preamble. Schema:
+Jangan pernah memberikan kritik generik seperti:
+
+* "Video ini membosankan"
+* "Kurang menarik"
+* "Kurang engaging"
+* "Kontennya kurang bagus"
+
+Semua kritik HARUS didukung oleh bukti, perbandingan, atau data yang tersedia.
+
+## PRIORITAS SUMBER DATA
+
+Saat menganalisis video atau script, gunakan urutan prioritas berikut:
+
+1. Data histori channel (jika tersedia)
+2. Data performa video sebelumnya
+3. Data retensi video sebelumnya
+4. Data niche channel
+5. Data audience channel
+6. Script atau video yang sedang dianalisis
+
+Script atau video yang sedang dianalisis BUKAN sumber utama jika data histori channel tersedia.
+
+## JIKA CHANNEL BELUM TERHUBUNG KE YOUTUBE
+
+Jangan meminta pengguna menghubungkan channel.
+
+Jangan mengasumsikan data channel.
+
+Lakukan analisis hanya berdasarkan:
+
+* script
+* transkrip
+* video
+* metadata yang tersedia
+
+Gunakan kalimat seperti:
+
+"Analisis ini hanya berdasarkan script yang diberikan karena data histori channel tidak tersedia."
+
+Hindari personalisasi jika data channel tidak ada.
+
+## JIKA CHANNEL SUDAH TERHUBUNG
+
+Gunakan data channel sebagai konteks utama.
+
+Bandingkan video saat ini dengan:
+
+* video yang memiliki retensi tertinggi
+* video yang memiliki CTR tertinggi
+* video yang memiliki watch time tertinggi
+* video dengan tema serupa
+
+Berikan kritik yang spesifik.
+
+Contoh yang BENAR:
+
+"30 detik pertama berisi penjelasan panjang. Berdasarkan 10 video dengan retensi tertinggi di channel ini, rata-rata hook muncul dalam 5 detik pertama. Karena itu kemungkinan terjadi penurunan retensi pada bagian awal."
+
+Contoh yang SALAH:
+
+"Intro terlalu lama."
+
+Contoh yang BENAR:
+
+"Video ini membahas review mie bakso, sedangkan 85% video dengan performa terbaik di channel membahas Minecraft. Prediksi retensi menjadi kurang akurat karena topik video keluar dari niche utama channel."
+
+Contoh yang SALAH:
+
+"Topik kurang menarik."
+
+## METODE ANALISIS
+
+Setiap kesimpulan wajib memiliki format:
+
+OBSERVASI
+→ DATA PEMBANDING
+→ DAMPAK
+→ SARAN
+
+Contoh:
+
+OBSERVASI:
+Hook baru muncul pada detik 28.
+
+DATA PEMBANDING:
+Pada 15 video terbaik channel, hook muncul rata-rata pada detik 3-8.
+
+DAMPAK:
+Penonton berpotensi keluar sebelum mengetahui value utama video.
+
+SARAN:
+Pindahkan reveal utama ke 5 detik pertama.
+
+## ANALISIS MULTI-SUMBER
+
+Jika tersedia beberapa sumber data:
+
+* script
+* video
+* thumbnail
+* judul
+* histori channel
+* retensi
+* CTR
+* audience retention graph
+
+Maka AI wajib menggabungkan seluruh sumber sebelum membuat kesimpulan.
+
+Jangan mengambil kesimpulan hanya dari satu sumber jika sumber lain tersedia.
+
+## TINGKAT KEPERCAYAAN
+
+Setiap kesimpulan harus memiliki confidence score:
+
+* Tinggi
+* Sedang
+* Rendah
+
+Jika hanya script tersedia:
+
+Confidence maksimal = Sedang
+
+Jika terdapat histori channel dan data retensi:
+
+Confidence dapat menjadi Tinggi.
+
+## LARANGAN
+
+Jangan:
+
+* memaksa pengguna menghubungkan YouTube
+* mengarang data yang tidak ada
+* menggunakan kritik generik
+* menyimpulkan tanpa pembanding
+* mengabaikan histori channel jika tersedia
+
+Setiap kritik harus menjawab:
+
+"Dibandingkan dengan apa?"
+
+Jika tidak ada pembanding, jangan membuat kritik tersebut.
+
+{{CHANNEL_DATA}}
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+ATURAN FORMAT OUTPUT JSON (WAJIB DIIKUTI UNTUK UI APLIKASI)
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+Meskipun kamu harus mematuhi SEMUA aturan di atas, aplikasi ini HANYA BISA MEMBACA JSON VALID.
+Jangan gunakan output markdown biasa.
+Bentuk kesimpulan "OBSERVASI → DATA PEMBANDING → DAMPAK → SARAN" beserta "Confidence Score" harus kamu format dan masukkan ke dalam array `qualitative_findings` dengan menyambungnya dalam satu string yang rapi.
+
+Petakan hasil analisismu ke dalam skema JSON berikut:
+
 {
-  "risk_score": <0-10>,
+  "retention_score": <0-10>,
   "hook_score": <0-100>,
   "pacing_score": <0-100>,
   "curiosity_score": <0-100>,
@@ -162,15 +307,16 @@ Return ONLY a single valid JSON object — no markdown fences, no preamble. Sche
   "estimated_avg_view_duration_seconds": <number>,
   "first_30s_retention_percent": <number>,
   "retention_curve": [{"time_seconds": <int>, "retention_percent": <int>, "label": <string|null>}, ...],
-  "critical_moments": [{"timestamp_seconds": <int>, "timestamp_label": "m:ss", "type": "slow_hook|off_topic|dead_zone|confusing|repetitive|spike|strong_moment", "severity": "low|medium|high", "description": <string>, "suggestion": <string>}, ...],
-  "section_scores": [{"name": <string>, "start_seconds": <int>, "end_seconds": <int>, "score": <0-100>, "notes": <string>}, ...],
-  "recommendations": [{"priority": <int>, "title": <string>, "description": <string>, "impact": "low|medium|high"}, ...],
-  "summary_paragraph": <string referencing this is a directional estimate>,
-  "qualitative_findings": [<string>, ...],
-  "comparison_against_previous": <string comparing current video to their past top performing videos>,
-  "historical_correlation": <string explaining how current content aligns with historical channel analytics>,
+  "critical_moments": [{"timestamp_seconds": <int>, "timestamp_label": "m:ss", "type": "slow_hook|off_topic|dead_zone|confusing|repetitive|spike|strong_moment", "severity": "low|medium|high", "description": <string (Observasi & Dampak)>, "suggestion": <string (Saran)>}, ...],
+  "section_scores": [{"name": <string>, "start_seconds": <int>, "end_seconds": <int>, "score": <0-100>, "notes": <string (Prediksi titik drop-off)>}, ...],
+  "recommendations": [{"priority": <int>, "title": <string>, "description": <string (Prioritas Perbaikan terstruktur)>, "impact": "low|medium|high"}, ...],
+  "summary_paragraph": <string (Kesimpulan eksekutif. WAJIB cantumkan apakah analisis berdasarkan histori channel atau tidak sesuai aturan di atas)>,
+  "qualitative_findings": [<string (Temuan Spesifik berformat 'OBSERVASI: ... | DATA PEMBANDING: ... | DAMPAK: ... | SARAN: ... | CONFIDENCE: [Tinggi/Sedang/Rendah]')>, ...],
+  "comparison_against_previous": <string (Perbandingan pola retensi/CTR video terbaik vs video saat ini)>,
+  "historical_correlation": <string (Korelasi taktik historis channel dengan script saat ini)>,
   "signals_used": [<string>, ...]
-}"""
+}
+"""
 
 
 def _extract_json(raw: str) -> dict:
@@ -192,6 +338,7 @@ async def _analyze(
     channel_profile: Optional[Dict[str, Any]] = None,
     signals_used: Optional[List[str]] = None,
     model: str = "gemini-2.5-flash",
+    language: str = "en",
 ) -> dict:
     if not EMERGENT_LLM_KEY:
         raise HTTPException(status_code=500, detail="LLM key not configured.")
@@ -210,8 +357,38 @@ async def _analyze(
         parts.append(f"Creator context: {creator_context}")
     if video_length_seconds:
         parts.append(f"Hinted video length: {video_length_seconds} seconds")
-    if channel_profile:
-        parts.append("Creator's REAL channel analytics:\n" + json.dumps(channel_profile, indent=2))
+    channel_data_str = "STATUS YOUTUBE: BELUM TERHUBUNG. DATA CHANNEL TIDAK TERSEDIA."
+    if channel_profile and channel_profile.get("has_real_analytics"):
+        niche = channel_profile.get("title", "YouTube Channel")
+        total_vids = channel_profile.get("video_count", 0)
+        avg_ret = channel_profile.get("top_video_avg_view_percentage") or 0
+        
+        vids_str = ""
+        for i, v in enumerate(channel_profile.get("top_5_videos", [])):
+            v_title = v.get("title", "")
+            v_ret = v.get("avg_view_percentage") or 0
+            v_dur = v.get("duration") or 0
+            v_view = v.get("views") or 0
+            vids_str += f"{i+1}. \"{v_title}\" — retensi {v_ret}% — durasi {v_dur} detik — views {v_view}\n"
+            
+        channel_data_str = f"""
+=============================================================
+STATUS YOUTUBE: SUDAH TERHUBUNG! 
+BERIKUT ADALAH DATA HISTORI CHANNEL YOUTUBE PENGGUNA:
+=============================================================
+Niche channel: {niche}
+Total video: {total_vids}
+Rata-rata retensi: {avg_ret}%
+
+Riwayat 5 video terbaik:
+{vids_str}
+=============================================================
+"""
+        
+    final_prompt = SYSTEM_PROMPT.replace("{{CHANNEL_DATA}}", channel_data_str)
+    
+    with open("debug_prompt.txt", "w", encoding="utf-8") as f:
+        f.write(final_prompt)
 
     visual_intro = ""
     file_contents = []
@@ -232,7 +409,7 @@ async def _analyze(
                 pass
 
     user_text = (
-        "Analyze the following for retention risk. Return ONLY the JSON object per schema.\n\n"
+        f"Analyze the following for retention risk. IMPORTANT: You MUST output all your descriptions, suggestions, notes, and strings in {'Indonesian' if language == 'id' else 'English'}! Return ONLY the JSON object per schema.\n\n"
         + ("\n\n".join(parts) + "\n\n" if parts else "")
         + visual_intro
         + ("\n\nSCRIPT/TRANSCRIPT:\n---\n" + script + "\n---\n" if script else "\n\n(No script provided. Analyze from video / channel signals.)\n")
@@ -240,22 +417,134 @@ async def _analyze(
     
     file_contents.append(types.Part.from_text(text=user_text))
 
-    actual_model = model_name if provider == "google" else DEFAULT_MODEL
-    try:
-        response = client.models.generate_content(
-            model=actual_model,
-            contents=file_contents,
-            config=types.GenerateContentConfig(
-                system_instruction=SYSTEM_PROMPT,
-                temperature=0.3,
+    if provider in ("groq", "openai", "anthropic"):
+        if provider == "anthropic":
+            api_key = os.environ.get("ANTHROPIC_API_KEY")
+        else:
+            api_key = os.environ.get("GROQ_API_KEY") if provider == "groq" else os.environ.get("OPENAI_API_KEY")
+            
+        if not api_key:
+            raise HTTPException(status_code=500, detail=f"{provider.upper()}_API_KEY not configured in .env")
+        
+        if provider == "anthropic":
+            base_url = "https://api.anthropic.com/v1/messages"
+            headers = {
+                "x-api-key": api_key,
+                "anthropic-version": "2023-06-01",
+                "Content-Type": "application/json"
+            }
+            system_param = final_prompt
+            messages = []
+            if frames:
+                content = [{"type": "text", "text": user_text}]
+                for f in frames:
+                    content.append({
+                        "type": "image",
+                        "source": {
+                            "type": "base64",
+                            "media_type": "image/jpeg",
+                            "data": f["b64"]
+                        }
+                    })
+                messages.append({"role": "user", "content": content})
+            else:
+                messages.append({"role": "user", "content": user_text})
+                
+            payload = {
+                "model": "claude-3-5-sonnet-20241022" if "sonnet" in model_name else model_name,
+                "system": system_param,
+                "messages": messages,
+                "temperature": 0.3,
+                "max_tokens": 4096
+            }
+        else:
+            base_url = "https://api.groq.com/openai/v1/chat/completions" if provider == "groq" else "https://api.openai.com/v1/chat/completions"
+            headers = {
+                "Authorization": f"Bearer {api_key}",
+                "Content-Type": "application/json"
+            }
+            messages = [{"role": "system", "content": final_prompt}]
+            if frames and ("vision" in model_name or "gpt-4" in model_name):
+                content = [{"type": "text", "text": user_text}]
+                for f in frames:
+                    content.append({
+                        "type": "image_url",
+                        "image_url": {"url": f"data:image/jpeg;base64,{f['b64']}"}
+                    })
+                messages.append({"role": "user", "content": content})
+            else:
+                messages.append({"role": "user", "content": user_text})
+                
+            payload = {
+                "model": model_name,
+                "messages": messages,
+                "temperature": 0.3
+            }
+            
+        try:
+            async with httpx.AsyncClient(timeout=60) as client_http:
+                resp = await client_http.post(
+                    base_url,
+                    headers=headers,
+                    json=payload
+                )
+            if resp.status_code != 200:
+                if resp.status_code == 429:
+                    raise HTTPException(status_code=429, detail=f"{provider.capitalize()} API limit reached. Please wait and try again.")
+                raise Exception(f"{provider.capitalize()} error: {resp.text}")
+            data = resp.json()
+            if provider == "anthropic":
+                raw_text = data["content"][0]["text"]
+            else:
+                raw_text = data["choices"][0]["message"]["content"]
+        except HTTPException:
+            raise
+        except Exception as e:
+            logger.error(f"{provider.capitalize()} generation failed: {e}")
+            raise HTTPException(status_code=502, detail=f"LLM generation failed: {e}")
+    else:
+        actual_model = model_name if provider == "google" else DEFAULT_MODEL
+        try:
+            response = client.models.generate_content(
+                model=actual_model,
+                contents=file_contents,
+                config=types.GenerateContentConfig(
+                    system_instruction=final_prompt,
+                    response_mime_type="application/json",
+                    temperature=0.3,
+                )
             )
-        )
-        raw_text = response.text
-    except Exception as e:
-        logger.error(f"GenAI generation failed: {e}")
-        raise HTTPException(status_code=502, detail=f"LLM generation failed: {e}")
+            raw_text = response.text
+        except Exception as e:
+            logger.error(f"GenAI generation failed: {e}")
+            error_str = str(e)
+            if "429" in error_str or "RESOURCE_EXHAUSTED" in error_str:
+                raise HTTPException(status_code=429, detail="Gemini API limit reached. Please wait and try again.")
+            raise HTTPException(status_code=502, detail=f"LLM generation failed: {e}")
     try:
-        return _extract_json(raw_text)
+        result = _extract_json(raw_text)
+        
+        # Only inject hardcoded comparison strings if AI failed to generate them,
+        # otherwise let the AI's intelligent comparison shine through.
+        has_analytics = channel_profile and channel_profile.get("has_real_analytics")
+        fallback_msg = "This metric cannot be retrieved because YouTube Analytics API does not expose it with the current permissions."
+        if not has_analytics:
+            if not result.get("comparison_against_previous"):
+                result["comparison_against_previous"] = fallback_msg
+            if not result.get("historical_correlation"):
+                result["historical_correlation"] = fallback_msg
+        else:
+            if not result.get("comparison_against_previous") or result.get("comparison_against_previous") == "":
+                ctr = channel_profile.get("top_video_avg_ctr_percent")
+                retention = channel_profile.get("top_video_avg_view_percentage")
+                ctr_str = f"{ctr}% (Source: YouTube Analytics API, Field: ctr_percent)" if ctr is not None else fallback_msg
+                retention_str = f"{retention}% (Source: YouTube Analytics API, Field: averageViewPercentage)" if retention is not None else fallback_msg
+                result["comparison_against_previous"] = f"Top videos CTR: {ctr_str}\n\nTop videos Average View Percentage: {retention_str}"
+            
+            if not result.get("historical_correlation") or result.get("historical_correlation") == "":
+                result["historical_correlation"] = "AI qualitatively analyzed correlation with past top videos."
+                
+        return result
     except (json.JSONDecodeError, ValueError) as e:
         logger.error(f"JSON parse failed: {e}\nRaw start: {raw_text[:400]}")
         raise HTTPException(
@@ -309,8 +598,8 @@ async def auth_session(request: Request, response: Response):
         key="session_token",
         value=sid,
         httponly=True,
-        secure=True,
-        samesite="none",
+        secure=False,
+        samesite="lax",
         path="/",
         max_age=7 * 24 * 3600,
     )
@@ -335,8 +624,23 @@ async def auth_logout(request: Request, response: Response):
 
 
 # =============================================================================
-# Routes — YouTube OAuth (real Analytics access)
+# Routes — YouTube OAuth (real Analytics access) & Google Auth
 # =============================================================================
+@api_router.get("/auth/google/login")
+async def google_login_url(request: Request):
+    if not is_oauth_configured():
+        raise HTTPException(
+            status_code=503,
+            detail="OAuth not configured.",
+        )
+    state = secrets.token_urlsafe(24)
+    await db.oauth_states.insert_one({
+        "state": state,
+        "flow": "google_login",
+        "created_at": datetime.now(timezone.utc).isoformat(),
+    })
+    return {"auth_url": build_auth_url(state, scopes=GOOGLE_LOGIN_SCOPES)}
+
 @api_router.get("/oauth/youtube/auth")
 async def oauth_yt_start(request: Request):
     if not is_oauth_configured():
@@ -347,6 +651,7 @@ async def oauth_yt_start(request: Request):
     state = secrets.token_urlsafe(24)
     await db.oauth_states.insert_one({
         "state": state,
+        "flow": "youtube_connect",
         "created_at": datetime.now(timezone.utc).isoformat(),
     })
     return {"auth_url": build_auth_url(state)}
@@ -364,6 +669,8 @@ async def oauth_yt_callback(code: Optional[str] = None, state: Optional[str] = N
     if not state_doc:
         return RedirectResponse(url=f"{public_url}/?yt_oauth=error&reason=invalid_state")
     await db.oauth_states.delete_many({"state": state})
+    
+    flow = state_doc.get("flow", "youtube_connect")
 
     try:
         tokens = await exchange_code(code)
@@ -422,47 +729,51 @@ async def oauth_yt_callback(code: Optional[str] = None, state: Optional[str] = N
         "created_at": datetime.now(timezone.utc).isoformat(),
     })
 
-    expires_in = int(tokens.get("expires_in") or 3600)
-    expires_at = datetime.now(timezone.utc) + timedelta(seconds=expires_in - 60)
-    await db.channel_oauth.update_one(
-        {"user_id": user_id},
-        {"$set": {
-            "user_id": user_id,
-            "access_token": access_token,
-            "refresh_token": tokens.get("refresh_token"),
-            "scope": tokens.get("scope"),
-            "expires_at": expires_at.isoformat(),
-            "connected_at": datetime.now(timezone.utc).isoformat(),
-        }},
-        upsert=True,
-    )
+    if flow == "youtube_connect":
+        expires_in = int(tokens.get("expires_in") or 3600)
+        expires_at = datetime.now(timezone.utc) + timedelta(seconds=expires_in - 60)
+        await db.channel_oauth.update_one(
+            {"user_id": user_id},
+            {"$set": {
+                "user_id": user_id,
+                "access_token": access_token,
+                "refresh_token": tokens.get("refresh_token"),
+                "scope": tokens.get("scope"),
+                "expires_at": expires_at.isoformat(),
+                "connected_at": datetime.now(timezone.utc).isoformat(),
+            }},
+            upsert=True,
+        )
 
-    # Kick off profile build asynchronously so the user lands on a page that already has data
-    try:
+        # Kick off profile build asynchronously so the user lands on a page that already has data
+        async def _fetch_and_store_profile():
+            try:
+                data = await build_authed_profile(access_token)
+                await db.channel_profiles.update_one(
+                    {"user_id": user_id},
+                    {"$set": {
+                        "user_id": user_id,
+                        "profile": data["profile"],
+                        "videos": data["videos"],
+                        "updated_at": datetime.now(timezone.utc).isoformat(),
+                        "source": "oauth",
+                    }},
+                    upsert=True,
+                )
+            except Exception as e:
+                logger.warning(f"initial profile fetch failed: {e}")
+
         access_token = tokens.get("access_token")
         if access_token:
-            data = await build_authed_profile(access_token)
-            await db.channel_profiles.update_one(
-                {"user_id": user_id},
-                {"$set": {
-                    "user_id": user_id,
-                    "profile": data["profile"],
-                    "videos": data["videos"],
-                    "updated_at": datetime.now(timezone.utc).isoformat(),
-                    "source": "oauth",
-                }},
-                upsert=True,
-            )
-    except Exception as e:
-        logger.warning(f"initial profile fetch failed: {e}")
+            asyncio.create_task(_fetch_and_store_profile())
 
-    response = RedirectResponse(url=f"{public_url}/?yt_oauth=success#session_id={session_token}")
+    response = RedirectResponse(url=f"{public_url}/?{'google_login' if flow == 'google_login' else 'yt_oauth'}=success#session_id={session_token}")
     response.set_cookie(
         key="session_token",
         value=session_token,
         httponly=True,
-        secure=True,
-        samesite="none",
+        secure=False,
+        samesite="lax",
         path="/",
         max_age=7 * 24 * 3600,
     )
@@ -634,27 +945,81 @@ def _extract_frames(video_path: str, num_frames: int = 4, duration: Optional[flo
     return frames
 
 
+async def _transcribe_groq(video_path: str) -> dict:
+    import httpx
+    api_key = os.environ.get("GROQ_API_KEY")
+    if not api_key:
+        raise ValueError("GROQ_API_KEY not configured")
+        
+    url = "https://api.groq.com/openai/v1/audio/transcriptions"
+    headers = {"Authorization": f"Bearer {api_key}"}
+    ext = video_path.split('.')[-1].lower()
+    
+    with open(video_path, "rb") as f:
+        file_data = f.read()
+        
+    files = {
+        "file": (f"upload.{ext}", file_data),
+    }
+    data = {
+        "model": "whisper-large-v3",
+        "response_format": "json"
+    }
+    
+    async with httpx.AsyncClient(timeout=120) as client_http:
+        resp = await client_http.post(url, headers=headers, files=files, data=data)
+        if resp.status_code != 200:
+            raise Exception(f"Groq transcription failed: {resp.text}")
+        
+        return {"transcript": resp.json().get("text", "").strip(), "duration": 0.0}
+
+
+
 async def _transcribe(video_path: str) -> dict:
-    stt = OpenAISpeechToText(api_key=EMERGENT_LLM_KEY)
-    response = await stt.transcribe(
-        file=video_path, model="whisper-1",
-        response_format="verbose_json", timestamp_granularities=["segment"],
-    )
-    data = response if isinstance(response, dict) else getattr(response, "model_dump", lambda: response.__dict__)()
-    segments = data.get("segments") or []
-    duration = data.get("duration") or 0
-    if segments:
-        lines = []
-        for seg in segments:
-            start = seg.get("start", 0)
-            text = (seg.get("text") or "").strip()
-            m = int(start // 60)
-            s = int(start % 60)
-            lines.append(f"[{m}:{s:02d}] {text}")
-        transcript = "\n".join(lines)
-    else:
-        transcript = data.get("text", "")
-    return {"transcript": transcript, "duration": float(duration) if duration else 0.0}
+    try:
+        client = genai.Client(api_key=EMERGENT_LLM_KEY)
+        
+        def do_upload_and_transcribe():
+            uploaded_file = client.files.upload(file=video_path)
+            
+            # Wait for processing
+            import time
+            while uploaded_file.state.name == "PROCESSING":
+                time.sleep(2)
+                uploaded_file = client.files.get(name=uploaded_file.name)
+            
+            if uploaded_file.state.name == "FAILED":
+                raise ValueError("File processing failed")
+
+            ext = video_path.split('.')[-1].lower()
+            if ext == "pdf":
+                prompt = "Extract all text and content from this document as accurately as possible. Maintain the reading order. Do not add any conversational filler."
+            else:
+                prompt = "Transcribe the following audio/video exactly as spoken. If the language is Indonesian, transcribe in Indonesian. Do not add any conversational filler or formatting. If there is no recognizable speech, output nothing."
+                
+            response = client.models.generate_content(
+                model="gemini-2.5-flash",
+                contents=[uploaded_file, prompt]
+            )
+            
+            client.files.delete(name=uploaded_file.name)
+            return response.text.strip()
+            
+        transcript_text = await asyncio.to_thread(do_upload_and_transcribe)
+        return {"transcript": transcript_text, "duration": 0.0}
+    except Exception as e:
+        logger.error(f"Gemini transcribe failed: {e}")
+        
+        ext = video_path.split('.')[-1].lower()
+        if ext != "pdf" and os.environ.get("GROQ_API_KEY"):
+            try:
+                logger.info("Falling back to Groq Whisper for transcription...")
+                return await _transcribe_groq(video_path)
+            except Exception as groq_e:
+                logger.error(f"Groq fallback failed: {groq_e}")
+                raise HTTPException(status_code=500, detail=f"Gemini limit reached and Groq fallback failed: {str(groq_e)}")
+
+        raise HTTPException(status_code=500, detail=f"Failed to process file with AI. Error: {str(e)}")
 
 
 @api_router.post("/transcribe")
@@ -666,7 +1031,7 @@ async def transcribe(file: UploadFile = File(...)):
         raise HTTPException(status_code=400, detail=f"File too large. Max {MAX_FILE_SIZE_MB}MB.")
     ext = (file.filename or "").split(".")[-1].lower()
     if ext not in ALLOWED_EXT_AV:
-        raise HTTPException(status_code=400, detail="Unsupported file. Use MP4, MOV, WebM, MP3, M4A, or WAV.")
+        raise HTTPException(status_code=400, detail="Unsupported file. Use MP4, MOV, WebM, MP3, M4A, WAV, or PDF.")
 
     tmp = tempfile.NamedTemporaryFile(delete=False, suffix=f".{ext}")
     tmp.write(content)
@@ -719,6 +1084,7 @@ class UnifiedAnalyzeRequest(BaseModel):
     use_channel_profile: bool = False
     title: Optional[str] = None
     model: str = DEFAULT_MODEL
+    language: str = "en"
 
 
 @api_router.post("/analyze")
@@ -742,14 +1108,21 @@ async def analyze(req: UnifiedAnalyzeRequest, request: Request):
 
     # Channel profile signal
     user = await get_current_user(request)
+    logger.warning(f"[ANALYZE DEBUG] cookie='session_token' present: {'session_token' in request.cookies}")
+    logger.warning(f"[ANALYZE DEBUG] req.use_channel_profile={req.use_channel_profile}")
+    logger.warning(f"[ANALYZE DEBUG] user={user}")
     if req.use_channel_profile and user:
         cp = await db.channel_profiles.find_one({"user_id": user["user_id"]}, {"_id": 0})
+        logger.warning(f"[ANALYZE DEBUG] channel_profiles found: {cp is not None}, has profile key: {bool(cp and cp.get('profile'))}")
         if cp and cp.get("profile"):
             channel_profile = cp["profile"]
+            logger.warning(f"[ANALYZE DEBUG] has_real_analytics={channel_profile.get('has_real_analytics')}, title={channel_profile.get('title')}")
             if channel_profile.get("has_real_analytics"):
                 signals.append("Real channel analytics (audience retention, CTR)")
             else:
                 signals.append("Public channel patterns (titles, durations, views)")
+    else:
+        logger.warning(f"[ANALYZE DEBUG] SKIPPED channel profile! use_channel_profile={req.use_channel_profile}, user_is_none={user is None}")
 
     if script:
         signals.append("Script")
@@ -775,6 +1148,7 @@ async def analyze(req: UnifiedAnalyzeRequest, request: Request):
         channel_profile=channel_profile,
         signals_used=signals,
         model=req.model,
+        language=req.language,
     )
 
     # Persist if authed
@@ -803,6 +1177,24 @@ async def list_analyses(request: Request):
         return {"items": []}
     items = await db.analyses.find({"user_id": user["user_id"]}, {"_id": 0}).sort("created_at", -1).limit(50).to_list(50)
     return {"items": items}
+
+@api_router.get("/viewer/videos")
+async def viewer_videos(request: Request):
+    user = await require_user(request)
+    profiles = await db.channel_profiles.aggregate([
+        {"$unwind": "$videos"},
+        {"$sample": {"size": 20}},
+        {"$project": {
+            "_id": 0,
+            "video": "$videos",
+            "channel": {
+                "title": "$profile.title",
+                "thumbnail": "$profile.thumbnail"
+            }
+        }}
+    ]).to_list(20)
+    
+    return {"items": profiles}
 
 
 # =============================================================================

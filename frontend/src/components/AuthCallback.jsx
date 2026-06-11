@@ -7,12 +7,7 @@ import { postJson, BACKEND } from "@/lib/http";
  * REMINDER: DO NOT HARDCODE THE URL, OR ADD ANY FALLBACKS OR REDIRECT URLS, THIS BREAKS THE AUTH
  */
 export default function AuthCallback({ onAuthenticated }) {
-  const processed = useRef(false);
-
   useEffect(() => {
-    if (processed.current) return;
-    processed.current = true;
-
     let cancelled = false;
     const run = async () => {
       const hash = window.location.hash || "";

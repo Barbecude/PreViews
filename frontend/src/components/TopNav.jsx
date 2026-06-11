@@ -1,8 +1,9 @@
-import React from "react";
-import { LogOut, Youtube, Check, BarChart3 } from "lucide-react";
+import React, { useState } from "react";
+import { LogOut, Check, BarChart3 } from "lucide-react";
 import { NAV } from "@/constants/testIds";
 import { useQuery } from "@tanstack/react-query";
 import { getJson, BACKEND } from "@/lib/http";
+import { useTranslation } from "@/hooks/useTranslation";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
@@ -17,6 +18,7 @@ import {
 import { Card } from "@/components/ui/card";
 
 export default function TopNav({ user, onLogout, onScrollTo }) {
+  const { t } = useTranslation();
   const { data: ytProfileData } = useQuery({
     queryKey: ["youtube-profile"],
     queryFn: async () => {
@@ -61,45 +63,50 @@ export default function TopNav({ user, onLogout, onScrollTo }) {
           onClick={() => onScrollTo?.("top")}
           className="flex items-center gap-2"
         >
-          <span className="text-[15px] font-semibold text-foreground tracking-tight">previewers.ai</span>
+          <span className="text-xl font-semibold text-foreground tracking-tight">{t('previewers_ai')}</span>
         </button>
 
-        <div className="hidden sm:flex items-center gap-1">
+        <div className="hidden sm:flex items-center gap-4">
           <Button variant="ghost" size="sm" onClick={() => onScrollTo?.("analyze")} className="text-muted-foreground hover:text-foreground">
-            Analyze
+            {t('analyze')}
           </Button>
+          <Button variant="ghost" size="sm" onClick={() => onScrollTo?.("about")} className="text-muted-foreground hover:text-foreground">
+            {t('about')}
+          </Button>
+          <a href="/become-viewer" className="text-sm font-medium text-muted-foreground hover:text-foreground px-3">
+            Become a Viewer
+          </a>
         </div>
 
         <div className="flex items-center gap-2 sm:gap-4">
           <div className="flex items-center gap-3">
-            {!user || !ytProfile ? (
+            {(!user || !ytProfile) ? (
               <Button
-                variant="outline"
+                variant="secondary"
                 size="sm"
                 onClick={connectYouTubeOAuth}
                 className="font-bold"
               >
-                <Youtube size={16} className="text-destructive mr-2" />
-                Connect YouTube
+                <img src="/google.png" alt="Google" className="w-4 h-4 mr-2 object-contain shrink-0" />
+                Login with YouTube
               </Button>
             ) : (
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
                   <Button variant="outline" size="sm" className="rounded-full pl-1 pr-3">
-                    <div className="relative mr-2">
-                      <Avatar className="w-6 h-6">
-                        <AvatarImage src={ytProfile.thumbnail || ""} />
+                    <div className="relative mr-2 shrink-0">
+                      <Avatar className="w-6 h-6 shrink-0">
+                        <AvatarImage src={ytProfile.thumbnail || ""} className="object-cover" />
                         <AvatarFallback className="text-[10px]">{ytProfile.title?.[0] || "Y"}</AvatarFallback>
                       </Avatar>
-                      <div className="absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 bg-emerald-500 rounded-full border-[1.5px] border-background"></div>
                     </div>
                     <span className="truncate max-w-[100px]">{ytProfile.title}</span>
                   </Button>
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="end" className="w-[320px] p-4">
                   <div className="flex items-center gap-3 mb-4">
-                    <Avatar className="w-12 h-12">
-                      <AvatarImage src={ytProfile.thumbnail || ""} />
+                    <Avatar className="w-12 h-12 shrink-0">
+                      <AvatarImage src={ytProfile.thumbnail || ""} className="object-cover" />
                       <AvatarFallback>{ytProfile.title?.[0] || "Y"}</AvatarFallback>
                     </Avatar>
                     <div>

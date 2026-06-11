@@ -4,10 +4,10 @@ import { RESULTS } from "@/constants/testIds";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 
-const tone = (risk) => {
-  if (risk >= 7) return { label: "High risk", icon: ShieldAlert, badgeVariant: "destructive" };
-  if (risk >= 4) return { label: "Moderate risk", icon: AlertTriangle, badgeVariant: "secondary" };
-  return { label: "Low risk", icon: ShieldCheck, badgeVariant: "outline" };
+const tone = (score) => {
+  if (score >= 7) return { label: "High retention", icon: ShieldCheck, badgeVariant: "default" };
+  if (score >= 4) return { label: "Moderate retention", icon: AlertTriangle, badgeVariant: "secondary" };
+  return { label: "Low retention", icon: ShieldAlert, badgeVariant: "destructive" };
 };
 
 const Arc = ({ value }) => {
@@ -16,7 +16,7 @@ const Arc = ({ value }) => {
   const r = 56;
   const c = 2 * Math.PI * r;
   const dash = c * pct;
-  const color = v >= 7 ? "hsl(var(--destructive))" : v >= 4 ? "#f59e0b" : "hsl(var(--primary))";
+  const color = v >= 7 ? "var(--color-primary)" : v >= 4 ? "#f59e0b" : "var(--color-destructive)";
   return (
     <svg width="140" height="140" viewBox="0 0 140 140" className="drop-shadow-sm">
       <circle cx="70" cy="70" r={r} className="stroke-muted" strokeWidth="10" fill="none" />
@@ -43,8 +43,10 @@ const Arc = ({ value }) => {
 };
 
 export default function RiskScore({ analysis }) {
-  const risk = Number(analysis.risk_score ?? 5);
-  const t = tone(risk);
+  const score = analysis.retention_score !== undefined 
+    ? Number(analysis.retention_score) 
+    : (analysis.risk_score !== undefined ? 10 - Number(analysis.risk_score) : 5);
+  const t = tone(score);
   const Icon = t.icon;
 
   return (
@@ -52,7 +54,7 @@ export default function RiskScore({ analysis }) {
       <CardContent className="p-5 sm:p-6">
         <div className="flex flex-col sm:flex-row gap-6 items-start">
           <div className="flex flex-col items-center">
-            <Arc value={risk} />
+            <Arc value={score} />
             <Badge
               variant={t.badgeVariant}
               className="mt-2 inline-flex items-center gap-1"
@@ -63,9 +65,9 @@ export default function RiskScore({ analysis }) {
           </div>
 
           <div className="flex-1 min-w-0">
-            <div className="text-xs uppercase tracking-wider text-muted-foreground">Risk score</div>
-            <h2 className="text-2xl sm:text-3xl font-bold text-foreground mt-1 leading-snug">
-              Where viewers are most likely to leave.
+            <div className="text-xs uppercase tracking-wider text-muted-foreground">Retention score</div>
+            <h2 className="text-2xl sm:text-3xl font-bold text-foreground mt-1 leading-snug flex items-center gap-2">
+              Predicted viewer retention
             </h2>
             {analysis.summary_paragraph && (
               <p data-testid={RESULTS.summary} className="mt-3 text-sm sm:text-[15px] text-foreground leading-relaxed">
@@ -91,7 +93,7 @@ export default function RiskScore({ analysis }) {
                       <History size={14} className="text-primary" />
                       Previous Content
                     </div>
-                    <p className="text-[13px] text-muted-foreground leading-relaxed">
+                    <p className="text-[13px] text-muted-foreground leading-relaxed whitespace-pre-wrap">
                       {analysis.comparison_against_previous}
                     </p>
                   </Card>
@@ -102,7 +104,7 @@ export default function RiskScore({ analysis }) {
                       <BarChart3 size={14} className="text-primary" />
                       Channel Analytics
                     </div>
-                    <p className="text-[13px] text-muted-foreground leading-relaxed">
+                    <p className="text-[13px] text-muted-foreground leading-relaxed whitespace-pre-wrap">
                       {analysis.historical_correlation}
                     </p>
                   </Card>

@@ -39,6 +39,11 @@ SCOPES = [
 ]
 
 
+GOOGLE_LOGIN_SCOPES = [
+    "https://www.googleapis.com/auth/userinfo.email",
+    "https://www.googleapis.com/auth/userinfo.profile",
+]
+
 def get_client_id() -> Optional[str]:
     return os.environ.get("GOOGLE_OAUTH_CLIENT_ID") or None
 
@@ -58,12 +63,12 @@ def is_oauth_configured() -> bool:
     return bool(get_client_id() and get_client_secret() and os.environ.get("APP_PUBLIC_URL"))
 
 
-def build_auth_url(state: str) -> str:
+def build_auth_url(state: str, scopes: Optional[List[str]] = None) -> str:
     params = {
         "client_id": get_client_id(),
         "redirect_uri": get_redirect_uri(),
         "response_type": "code",
-        "scope": " ".join(SCOPES),
+        "scope": " ".join(scopes if scopes else SCOPES),
         "access_type": "offline",
         "prompt": "consent",
         "include_granted_scopes": "true",

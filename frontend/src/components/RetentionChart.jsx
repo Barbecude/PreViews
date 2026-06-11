@@ -16,9 +16,9 @@ import { RESULTS } from "@/constants/testIds";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 
 const SEVERITY_COLOR = {
-  high: "hsl(var(--destructive))",
+  high: "var(--color-destructive)",
   medium: "#f59e0b",
-  low: "hsl(var(--primary))",
+  low: "var(--color-primary)",
 };
 
 const fmt = (s) => {
@@ -73,11 +73,11 @@ export default function RetentionChart({ data = [], criticalMoments = [] }) {
             <AreaChart data={safeData} margin={{ top: 12, right: 16, left: -8, bottom: 0 }}>
               <defs>
                 <linearGradient id="retentionFill" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0%" stopColor="hsl(var(--primary))" stopOpacity={0.15} />
-                  <stop offset="100%" stopColor="hsl(var(--primary))" stopOpacity={0} />
+                  <stop offset="0%" stopColor="var(--color-primary)" stopOpacity={0.15} />
+                  <stop offset="100%" stopColor="var(--color-primary)" stopOpacity={0} />
                 </linearGradient>
               </defs>
-              <CartesianGrid stroke="hsl(var(--border))" strokeDasharray="0" vertical={false} />
+              <CartesianGrid stroke="var(--color-border)" strokeDasharray="0" vertical={false} />
               <XAxis
                 dataKey="time_seconds"
                 type="number"
@@ -86,7 +86,7 @@ export default function RetentionChart({ data = [], criticalMoments = [] }) {
                 tickFormatter={(v) => fmt(v)}
                 tickLine={false}
                 axisLine={false}
-                stroke="hsl(var(--muted-foreground))"
+                stroke="var(--color-muted-foreground)"
                 fontSize={12}
               />
               <YAxis
@@ -96,25 +96,25 @@ export default function RetentionChart({ data = [], criticalMoments = [] }) {
                 tickLine={false}
                 axisLine={false}
                 width={42}
-                stroke="hsl(var(--muted-foreground))"
+                stroke="var(--color-muted-foreground)"
                 fontSize={12}
               />
               <Tooltip content={<CustomTooltip />} />
               <Area
                 type="monotone"
                 dataKey="retention_percent"
-                stroke="hsl(var(--primary))"
+                stroke="var(--color-primary)"
                 strokeWidth={3}
                 fill="url(#retentionFill)"
                 dot={false}
-                activeDot={{ r: 5, stroke: "hsl(var(--primary))", fill: "hsl(var(--background))", strokeWidth: 2 }}
+                activeDot={{ r: 5, stroke: "var(--color-primary)", fill: "var(--color-background)", strokeWidth: 2 }}
                 isAnimationActive
               />
               {criticalMoments.map((m, i) => (
                 <ReferenceLine
                   key={`ref-${i}`}
                   x={m.timestamp_seconds}
-                  stroke={SEVERITY_COLOR[m.severity] || "hsl(var(--muted-foreground))"}
+                  stroke={SEVERITY_COLOR[m.severity] || "var(--color-muted-foreground)"}
                   strokeDasharray="2 3"
                   strokeOpacity={0.8}
                 />
@@ -132,8 +132,8 @@ export default function RetentionChart({ data = [], criticalMoments = [] }) {
                     return near?.retention_percent ?? 50;
                   })()}
                   r={5}
-                  fill={SEVERITY_COLOR[m.severity] || "hsl(var(--muted-foreground))"}
-                  stroke="hsl(var(--background))"
+                  fill={SEVERITY_COLOR[m.severity] || "var(--color-muted-foreground)"}
+                  stroke="var(--color-background)"
                   strokeWidth={2}
                   ifOverflow="extendDomain"
                 />

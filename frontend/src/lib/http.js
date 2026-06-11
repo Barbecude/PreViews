@@ -106,12 +106,52 @@ export async function getJson(url, opts = {}) {
   }
 }
 
-export async function postFormData(url, formData, opts = {}) {
-  // Form uploads — do NOT abort previous for these (user expects each upload to complete)
-  const resp = await fetch(url, {
-    method: "POST",
-    body: formData,
-    credentials: "include",
+export function postFormData(url, formData, opts = {}) {
+  return new Promise((resolve, reject) => {
+    const xhr = new XMLHttpRequest();
+    xhr.open("POST", url, true);
+    xhr.withCredentials = true;
+
+    if (opts.onProgress && xhr.upload) {
+      xhr.upload.onprogress = (e) => {
+        if (e.lengthComputable) {
+          const percent = Math.round((e.loaded / e.total) * 100);
+          opts.onProgress(percent, e.loaded, e.total);
+        }
+      };
+    }
+
+    xhr.onload = () => {
+      let data = null;
+      try {
+        data = JSON.parse(xhr.responseText);
+      } catch {
+        data = { _raw: xhr.responseText };
+      }
+      
+      if (xhr.status >= 200 && xhr.status < 300) {
+        resolve(data);
+      } else {
+        let detail = null;
+        if (data && typeof data === "object") {
+          detail = data.detail || data.error || data.message || data._raw;
+        }
+        if (!detail || typeof detail !== "string") {
+          detail = `Request failed (${xhr.status})`;
+        }
+        const err = new Error(detail);
+        err.status = xhr.status;
+        err.body = data;
+        reject(err);
+      }
+    };
+
+    xhr.onerror = () => {
+      const err = new Error(`Network error or CORS block. The backend at ${url} may be unreachable.`);
+      err.status = 0;
+      reject(err);
+    };
+
+    xhr.send(formData);
   });
-  return await readResponse(resp);
 }
