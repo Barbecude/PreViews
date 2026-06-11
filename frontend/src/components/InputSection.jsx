@@ -29,6 +29,7 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
 import { useNavigate } from "react-router-dom";
+import Aurora from "./Aurora";
 
 // ─── Model definitions ──────────────────────────────────────────────────────
 
@@ -289,6 +290,13 @@ export default function InputSection({ user, onResult }) {
       setError(t('error_no_signal'));
       return;
     }
+
+    const hasSeenPopup = localStorage.getItem("seen_real_audience_popup");
+    if (!hasSeenPopup) {
+      window.dispatchEvent(new Event("trigger_feature_popup"));
+      return;
+    }
+
     setLoading("analyzing");
     setTimeout(() => {
       analyzeProgressRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
@@ -337,40 +345,51 @@ export default function InputSection({ user, onResult }) {
   // ─── Render ───────────────────────────────────────────────────────────────
 
   return (
-    <section id="analyze" className="bg-background">
-      <div className="max-w-2xl mx-auto px-4 sm:px-8 py-12 sm:py-20">
-        <div className="mb-10 flex flex-col items-center">
+    <section id="analyze" className="bg-background relative">
+      <div 
+        className="fixed top-0 left-0 w-full h-[600px] pointer-events-none z-[0] opacity-40" 
+        style={{ maskImage: "linear-gradient(to bottom, black 20%, transparent 100%)", WebkitMaskImage: "linear-gradient(to bottom, black 20%, transparent 100%)" }}
+      >
+        <Aurora
+          colorStops={["#7cff67", "#000000", "#ff2727"]}
+          blend={0.5}
+          amplitude={1.0}
+          speed={0.2}
+        />
+      </div>
+      <div className="max-w-3xl mx-auto px-4 sm:px-8 pt-16 pb-24 sm:pt-28 sm:pb-32 relative z-10">
+        <div className="mb-16 flex flex-col items-center text-center animate-in fade-in slide-in-from-bottom-4 duration-700">
           <Button 
             variant="outline"
             size="sm"
             onClick={() => navigate('/real-audience')}
-            className="mb-8 rounded-full text-muted-foreground hover:text-foreground"
+            className="mb-8 rounded-full text-foreground hover:bg-accent hover:text-accent-foreground border-border/60 shadow-sm transition-all"
           >
-            <Badge variant="outline" className="mr-2 h-5">NEW</Badge>
+            <Badge variant="secondary" className="mr-2 h-5 px-1.5 font-semibold">NEW</Badge>
             Real Audience, Real Retention. Join Waitlist &rarr;
           </Button>
           
-          <h1 className="text-3xl md:text-5xl font-bold text-foreground text-center tracking-tight leading-tight mb-2">
+          <h1 className="text-4xl md:text-5xl lg:text-6xl font-extrabold text-foreground tracking-tight leading-[1.1] mb-6">
             {t('hero_title')}
           </h1>
-          <p className="text-base text-center text-muted-foreground leading-relaxed max-w-6xl">
+          <p className="text-lg sm:text-xl text-muted-foreground leading-relaxed max-w-2xl">
             {t('hero_subtitle')}
           </p>
         </div>
 
         <Tabs value={tab} onValueChange={setTab} className="w-full">
           {/* Tab switcher */}
-          <div className="flex justify-center mb-6">
-            <TabsList className="grid w-full max-w-[300px] grid-cols-2 rounded-full h-10">
-              <TabsTrigger value="video" className="rounded-full text-[13px] font-semibold">{t('tab_media')}</TabsTrigger>
-              <TabsTrigger value="script" className="rounded-full text-[13px] font-semibold">{t('tab_script')}</TabsTrigger>
+          <div className="flex justify-center mb-8">
+            <TabsList className="grid w-full max-w-md grid-cols-2 rounded-full h-12 p-1 bg-secondary/60 border border-border/40 shadow-sm">
+              <TabsTrigger value="video" className="rounded-full text-sm font-medium">{t('tab_media')}</TabsTrigger>
+              <TabsTrigger value="script" className="rounded-full text-sm font-medium">{t('tab_script')}</TabsTrigger>
             </TabsList>
           </div>
 
-          <TabsContent value="video" className="mt-0">
+          <TabsContent value="video" className="mt-0 outline-none">
             <div
-              className={`relative border rounded-xl transition-all duration-200 ${
-                dragOver ? "border-primary bg-primary/5" : "border-border/50 bg-secondary/30 hover:border-border"
+              className={`relative border-2 border-dashed rounded-3xl transition-all duration-300 ease-out ${
+                dragOver ? "border-primary bg-primary/5 scale-[1.02] shadow-lg" : "border-border/60 bg-secondary/20 hover:border-primary/50 hover:bg-secondary/40 shadow-sm"
               }`}
               onDragOver={(e) => {
                 e.preventDefault();
@@ -468,15 +487,15 @@ export default function InputSection({ user, onResult }) {
 
           <TabsContent value="script" className="mt-0 outline-none">
             {/* ─── Script textarea ────────────────────────────────────── */}
-            <div className="rounded-xl border border-border/50 bg-secondary/30 focus-within:border-border transition-colors">
+            <div className="rounded-3xl border-2 border-border/50 bg-card hover:border-border/80 focus-within:border-primary focus-within:ring-4 focus-within:ring-primary/10 transition-all shadow-sm">
               <Textarea
                 placeholder={t('script_placeholder')}
                 value={script}
                 onChange={(e) => setScript(e.target.value)}
-                className="w-full min-h-[200px] bg-transparent border-none focus-visible:ring-0 resize-y shadow-none text-sm p-5 leading-relaxed placeholder:text-muted-foreground/60"
+                className="w-full min-h-[250px] bg-transparent border-none focus-visible:ring-0 resize-y shadow-none text-base p-6 leading-relaxed placeholder:text-muted-foreground/50"
               />
               {script.length > 0 && (
-                <div className="px-5 pb-3">
+                <div className="px-6 pb-4 border-t border-border/20 pt-3 mt-2">
                   <ScriptStats script={script} />
                 </div>
               )}

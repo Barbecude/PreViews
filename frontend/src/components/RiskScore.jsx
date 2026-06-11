@@ -74,16 +74,6 @@ export default function RiskScore({ analysis }) {
                 {analysis.summary_paragraph}
               </p>
             )}
-            {analysis.qualitative_findings?.length > 0 && (
-              <ul data-testid={RESULTS.qualitativeFindings} className="mt-3 space-y-1.5">
-                {analysis.qualitative_findings.slice(0, 6).map((q, i) => (
-                  <li key={i} className="flex items-start gap-2 text-[13px] text-muted-foreground">
-                    <span className="mt-1.5 w-1.5 h-1.5 rounded-full bg-muted-foreground shrink-0" />
-                    <span>{q}</span>
-                  </li>
-                ))}
-              </ul>
-            )}
 
             {(analysis.comparison_against_previous || analysis.historical_correlation) && (
               <div className="mt-6 grid grid-cols-1 sm:grid-cols-2 gap-4 pt-5 border-t border-border">

@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import { LogOut, Check, BarChart3 } from "lucide-react";
 import { NAV } from "@/constants/testIds";
 import { useQuery } from "@tanstack/react-query";
@@ -18,7 +18,16 @@ import {
 import { Card } from "@/components/ui/card";
 
 export default function TopNav({ user, onLogout, onScrollTo }) {
+  const [scrolled, setScrolled] = useState(false);
   const { t } = useTranslation();
+
+  useEffect(() => {
+    const handleScroll = () => {
+      setScrolled(window.scrollY > 10);
+    };
+    window.addEventListener("scroll", handleScroll);
+    return () => window.removeEventListener("scroll", handleScroll);
+  }, []);
   const { data: ytProfileData } = useQuery({
     queryKey: ["youtube-profile"],
     queryFn: async () => {
@@ -56,7 +65,7 @@ export default function TopNav({ user, onLogout, onScrollTo }) {
   };
 
   return (
-    <nav className="sticky top-0 z-40 bg-background/95 backdrop-blur border-b border-border">
+    <nav className={`sticky top-0 z-50 transition-all duration-300 ${scrolled ? "bg-background/30 backdrop-blur-xl border-b border-border/40 supports-[backdrop-filter]:bg-background/30" : "bg-transparent border-transparent"}`}>
       <div className="max-w-[1100px] mx-auto px-6 sm:px-10 h-14 flex items-center justify-between">
         <button
           data-testid={NAV.logo}
@@ -87,8 +96,8 @@ export default function TopNav({ user, onLogout, onScrollTo }) {
                 onClick={connectYouTubeOAuth}
                 className="font-bold"
               >
-                <img src="/google.png" alt="Google" className="w-4 h-4 mr-2 object-contain shrink-0" />
-                Login with YouTube
+                <img src="/icon/google.png" alt="Google" className="w-4 h-4 mr-2 object-contain shrink-0" />
+                Login
               </Button>
             ) : (
               <DropdownMenu>

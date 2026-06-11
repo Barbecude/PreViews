@@ -146,24 +146,7 @@ Setiap kritik harus menjawab:
 
 Jika tidak ada pembanding, jangan membuat kritik tersebut.
 
-
-=============================================================
-STATUS YOUTUBE: SUDAH TERHUBUNG! 
-BERIKUT ADALAH DATA HISTORI CHANNEL YOUTUBE PENGGUNA:
-=============================================================
-Niche channel: DudeBarbecude
-Total video: 13
-Rata-rata retensi: 33.34%
-
-Riwayat 5 video terbaik:
-1. "Gimana Cara ChatGPT Tamatin Minecraft?" — retensi 39.64% — durasi 697 detik — views 66047
-2. "Aku Mentransformasi Village Menjadi Lebih Bagus di Minecraft Hardcore" — retensi 31.670000000000005% — durasi 1171 detik — views 1840250
-3. "Aku Membuat Aquarium Raksasah di Minecraft Hardcore!" — retensi 31.4% — durasi 1141 detik — views 661049
-4. "Aku Membuat Kebun Binatang Berisi Hewan LANGKA di Minecraft Hardcore!" — retensi 30.630000000000003% — durasi 1277 detik — views 1473451
-5. "Aku Menjadi Kaya di Minecraft Hardcore!" — retensi 29.549999999999997% — durasi 1170 detik — views 123801
-
-=============================================================
-
+STATUS YOUTUBE: BELUM TERHUBUNG. DATA CHANNEL TIDAK TERSEDIA.
 
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 ATURAN FORMAT OUTPUT JSON (WAJIB DIIKUTI UNTUK UI APLIKASI)

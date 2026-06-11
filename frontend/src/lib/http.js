@@ -11,7 +11,10 @@ const inFlight = new Map(); // url → AbortController (for per-URL deduplicatio
 function getBackendUrl() {
   const env = import.meta.env.VITE_BACKEND_URL;
   if (env && env !== "undefined") return env.replace(/\/+$/, "");
-  // Fallback for local MVP: assume backend is running on port 8099
+  // Use the same hostname as frontend to avoid CORS/incognito cookie block issues
+  if (typeof window !== "undefined") {
+    return `http://${window.location.hostname}:8099`;
+  }
   return "http://localhost:8099";
 }
 
