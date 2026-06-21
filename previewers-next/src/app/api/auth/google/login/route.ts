@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { buildAuthUrl } from "@/lib/youtube-oauth";
-import clientPromise from "@/lib/mongodb";
+import { sql } from "@/lib/neon";
 
 export async function GET() {
   if (!process.env.GOOGLE_OAUTH_CLIENT_ID || !process.env.GOOGLE_OAUTH_CLIENT_SECRET) {
@@ -11,14 +11,10 @@ export async function GET() {
   const state = crypto.randomUUID().replace(/-/g, "").slice(0, 24);
 
   try {
-    const client = await clientPromise;
-    const db = client.db(process.env.DB_NAME);
-    
-    await db.collection("oauth_states").insertOne({
-      state,
-      flow: "google_login",
-      created_at: new Date().toISOString(),
-    });
+    await sql`
+      INSERT INTO oauth_states (state, flow, created_at)
+      VALUES (${state}, 'google_login', ${new Date().toISOString()})
+    `;
 
     const url = buildAuthUrl(state, ["openid", "email", "profile"]);
     return NextResponse.json({ auth_url: url });
@@ -27,3 +23,4 @@ export async function GET() {
     return NextResponse.json({ detail: "Internal Server Error" }, { status: 500 });
   }
 }
+

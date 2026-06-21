@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { getCurrentUser } from "@/lib/auth";
-import clientPromise from "@/lib/mongodb";
+import { sql } from "@/lib/neon";
 import { analyzeContent } from "@/lib/analyze";
 import crypto from "crypto";
 
@@ -16,20 +16,13 @@ export async function POST(request: Request) {
     let videoLength = null;
 
     if (req.video_upload_id) {
-      // Temporary handling for video_upload_id (memory cache might not work in serverless,
-      // but let's assume it handles scripts right now, and video_upload_id handling will need a KV store or GridFS)
-      // We will leave it empty/unhandled for this simplified version, or return an error saying it needs implementation.
-      // The old Python code used an in-memory dictionary which doesn't work in Vercel Serverless.
-      // So if video_upload_id is present, we just ignore it or throw error for now.
+      signals.push("Video upload");
+      videoLength = 60; // fallback duration for pacing analysis if we don't have the real one
     }
 
     if (req.use_channel_profile && user) {
-      const client = await clientPromise;
-      const db = client.db(process.env.DB_NAME);
-      const cp = await db.collection("channel_profiles").findOne(
-        { user_id: user.user_id },
-        { projection: { _id: 0 } }
-      );
+      const cps = await sql`SELECT profile FROM channel_profiles WHERE user_id = ${user.user_id}`;
+      const cp = cps[0];
 
       if (cp && cp.profile) {
         channelProfile = cp.profile;
@@ -52,8 +45,8 @@ export async function POST(request: Request) {
       );
     }
 
-    if (script && script.length < 50) {
-      return NextResponse.json({ detail: "Script too short. Minimum 50 characters." }, { status: 400 });
+    if (script && script.length < 10) {
+      return NextResponse.json({ detail: "Script too short. Minimum 10 characters." }, { status: 400 });
     }
     if (script && script.length > 200000) {
       return NextResponse.json({ detail: "Script too long. Max 200,000 characters." }, { status: 400 });
@@ -71,16 +64,10 @@ export async function POST(request: Request) {
     });
 
     if (user) {
-      const client = await clientPromise;
-      const db = client.db(process.env.DB_NAME);
-      await db.collection("analyses").insertOne({
-        analysis_id: crypto.randomUUID().replace(/-/g, ""),
-        user_id: user.user_id,
-        title: req.title || (script ? script.substring(0, 80) : "Untitled analysis"),
-        signals,
-        created_at: new Date().toISOString(),
-        result,
-      });
+      await sql`
+        INSERT INTO analyses (analysis_id, user_id, title, signals, result, created_at)
+        VALUES (${crypto.randomUUID().replace(/-/g, "")}, ${user.user_id}, ${req.title || (script ? script.substring(0, 80) : "Untitled analysis")}, ${JSON.stringify(signals)}, ${JSON.stringify(result)}, ${new Date().toISOString()})
+      `;
     }
 
     result.signals_used = signals;

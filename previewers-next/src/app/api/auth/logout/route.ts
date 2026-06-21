@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { cookies } from "next/headers";
-import clientPromise from "@/lib/mongodb";
+import { sql } from "@/lib/neon";
 
 export async function POST() {
   const cookieStore = await cookies();
@@ -8,9 +8,7 @@ export async function POST() {
 
   if (token) {
     try {
-      const client = await clientPromise;
-      const db = client.db(process.env.DB_NAME);
-      await db.collection("user_sessions").deleteOne({ session_token: token });
+      await sql`DELETE FROM user_sessions WHERE session_token = ${token}`;
     } catch (e) {
       console.error("Logout failed:", e);
     }

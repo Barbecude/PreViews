@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import clientPromise from "@/lib/mongodb";
+import { sql } from "@/lib/neon";
 import { exchangeCode } from "@/lib/youtube-oauth";
 import { cookies } from "next/headers";
 
@@ -15,12 +15,10 @@ export async function GET(request: Request) {
   if (!code || !state) return NextResponse.redirect(`${publicUrl}/?yt_oauth=error&reason=missing_params`);
 
   try {
-    const client = await clientPromise;
-    const db = client.db(process.env.DB_NAME);
-
-    const stateDoc = await db.collection("oauth_states").findOne({ state });
+    const stateDocs = await sql`SELECT * FROM oauth_states WHERE state = ${state}`;
+    const stateDoc = stateDocs[0];
     if (!stateDoc) return NextResponse.redirect(`${publicUrl}/?yt_oauth=error&reason=invalid_state`);
-    await db.collection("oauth_states").deleteMany({ state });
+    await sql`DELETE FROM oauth_states WHERE state = ${state}`;
 
     const flow = stateDoc.flow || "youtube_connect";
     const tokens = await exchangeCode(code);
@@ -37,62 +35,50 @@ export async function GET(request: Request) {
     const email = userinfo?.email;
     if (!email) return NextResponse.redirect(`${publicUrl}/?yt_oauth=error&reason=no_email`);
 
-    let user = await db.collection("users").findOne({ email });
+    const users = await sql`SELECT * FROM users WHERE email = ${email}`;
+    let user = users[0];
     let userId = user?.user_id;
 
     if (user) {
-      await db.collection("users").updateOne(
-        { user_id: userId },
-        {
-          $set: {
-            name: userinfo.name || user.name,
-            picture: userinfo.picture || user.picture,
-            last_login_at: new Date().toISOString(),
-          },
-        }
-      );
+      await sql`
+        UPDATE users 
+        SET name = ${userinfo.name || user.name}, 
+            picture = ${userinfo.picture || user.picture}, 
+            last_login_at = ${new Date().toISOString()}
+        WHERE user_id = ${userId}
+      `;
     } else {
       userId = `user_${crypto.randomUUID().replace(/-/g, "").slice(0, 12)}`;
-      await db.collection("users").insertOne({
-        user_id: userId,
-        email,
-        name: userinfo.name,
-        picture: userinfo.picture,
-        created_at: new Date().toISOString(),
-        last_login_at: new Date().toISOString(),
-      });
+      await sql`
+        INSERT INTO users (user_id, email, name, picture, created_at, last_login_at)
+        VALUES (${userId}, ${email}, ${userinfo.name}, ${userinfo.picture}, ${new Date().toISOString()}, ${new Date().toISOString()})
+      `;
     }
 
     const sessionToken = crypto.randomUUID().replace(/-/g, "");
     const expiresAt = new Date();
     expiresAt.setDate(expiresAt.getDate() + 7);
 
-    await db.collection("user_sessions").insertOne({
-      user_id: userId,
-      session_token: sessionToken,
-      expires_at: expiresAt.toISOString(),
-      created_at: new Date().toISOString(),
-    });
+    await sql`
+      INSERT INTO user_sessions (user_id, session_token, expires_at, created_at)
+      VALUES (${userId}, ${sessionToken}, ${expiresAt.toISOString()}, ${new Date().toISOString()})
+    `;
 
     if (flow === "youtube_connect") {
       const expiresIn = tokens.expires_in || 3600;
       const oauthExpiresAt = new Date();
       oauthExpiresAt.setSeconds(oauthExpiresAt.getSeconds() + expiresIn - 60);
 
-      await db.collection("channel_oauth").updateOne(
-        { user_id: userId },
-        {
-          $set: {
-            user_id: userId,
-            access_token: tokens.access_token,
-            refresh_token: tokens.refresh_token,
-            scope: tokens.scope,
-            expires_at: oauthExpiresAt.toISOString(),
-            connected_at: new Date().toISOString(),
-          },
-        },
-        { upsert: true }
-      );
+      await sql`
+        INSERT INTO channel_oauth (user_id, access_token, refresh_token, scope, expires_at, connected_at)
+        VALUES (${userId}, ${tokens.access_token}, ${tokens.refresh_token}, ${tokens.scope}, ${oauthExpiresAt.toISOString()}, ${new Date().toISOString()})
+        ON CONFLICT (user_id) DO UPDATE SET 
+          access_token = EXCLUDED.access_token,
+          refresh_token = EXCLUDED.refresh_token,
+          scope = EXCLUDED.scope,
+          expires_at = EXCLUDED.expires_at,
+          connected_at = EXCLUDED.connected_at
+      `;
 
       // Note: fetching YouTube profile should ideally happen asynchronously
       // For now, we will skip profile fetching in this route to keep it fast, 

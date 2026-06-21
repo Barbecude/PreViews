@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { getCurrentUser } from "@/lib/auth";
-import clientPromise from "@/lib/mongodb";
+import { sql } from "@/lib/neon";
 
 export async function GET() {
   const user = await getCurrentUser();
@@ -9,13 +9,8 @@ export async function GET() {
   }
 
   try {
-    const client = await clientPromise;
-    const db = client.db(process.env.DB_NAME);
-
-    const profile = await db.collection("channel_profiles").findOne(
-      { user_id: user.user_id },
-      { projection: { _id: 0 } }
-    );
+    const profiles = await sql`SELECT * FROM channel_profiles WHERE user_id = ${user.user_id}`;
+    const profile = profiles[0];
 
     if (!profile || !profile.profile) {
       return NextResponse.json({ connected: false });

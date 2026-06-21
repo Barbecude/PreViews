@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { getCurrentUser } from "@/lib/auth";
-import clientPromise from "@/lib/mongodb";
+import { sql } from "@/lib/neon";
 
 export async function GET() {
   const user = await getCurrentUser();
@@ -9,23 +9,29 @@ export async function GET() {
   }
 
   try {
-    const client = await clientPromise;
-    const db = client.db(process.env.DB_NAME);
+    const profiles = await sql`SELECT profile, videos FROM channel_profiles`;
 
-    const items = await db.collection("channel_profiles").aggregate([
-      { $unwind: "$videos" },
-      { $sample: { size: 20 } },
-      {
-        $project: {
-          _id: 0,
-          video: "$videos",
-          channel: {
-            title: "$profile.title",
-            thumbnail: "$profile.thumbnail",
-          },
-        },
-      },
-    ]).toArray();
+    let allVideos: any[] = [];
+    
+    if (profiles) {
+      profiles.forEach((p) => {
+        if (Array.isArray(p.videos)) {
+          p.videos.forEach((v: any) => {
+            allVideos.push({
+              video: v,
+              channel: {
+                title: p.profile?.title,
+                thumbnail: p.profile?.thumbnail,
+              },
+            });
+          });
+        }
+      });
+    }
+
+    // Shuffle and pick 20
+    allVideos.sort(() => 0.5 - Math.random());
+    const items = allVideos.slice(0, 20);
 
     return NextResponse.json({ items });
   } catch (e) {

@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { getCurrentUser } from "@/lib/auth";
-import clientPromise from "@/lib/mongodb";
+import { sql } from "@/lib/neon";
 
 export async function GET() {
   const user = await getCurrentUser();
@@ -9,14 +9,12 @@ export async function GET() {
   }
 
   try {
-    const client = await clientPromise;
-    const db = client.db(process.env.DB_NAME);
-
-    const items = await db.collection("analyses")
-      .find({ user_id: user.user_id }, { projection: { _id: 0 } })
-      .sort({ created_at: -1 })
-      .limit(50)
-      .toArray();
+    const items = await sql`
+      SELECT * FROM analyses 
+      WHERE user_id = ${user.user_id} 
+      ORDER BY created_at DESC 
+      LIMIT 50
+    `;
 
     return NextResponse.json({ items });
   } catch (e) {

@@ -1,5 +1,5 @@
 import { cookies } from "next/headers";
-import clientPromise from "./mongodb";
+import { sql } from "./neon";
 
 export async function getCurrentUser() {
   const cookieStore = await cookies();
@@ -8,18 +8,19 @@ export async function getCurrentUser() {
   if (!token) return null;
 
   try {
-    const client = await clientPromise;
-    const db = client.db(process.env.DB_NAME);
+    const sessions = await sql`SELECT * FROM user_sessions WHERE session_token = ${token}`;
+    const session = sessions[0];
 
-    const session = await db.collection("user_sessions").findOne({ session_token: token });
     if (!session) return null;
 
     if (new Date(session.expires_at) < new Date()) {
       return null;
     }
 
-    const user = await db.collection("users").findOne({ user_id: session.user_id }, { projection: { _id: 0 } });
-    return user;
+    const users = await sql`SELECT * FROM users WHERE user_id = ${session.user_id}`;
+    const user = users[0];
+
+    return user || null;
   } catch (error) {
     console.error("Auth error:", error);
     return null;
