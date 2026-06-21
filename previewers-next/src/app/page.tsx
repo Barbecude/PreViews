@@ -85,6 +85,14 @@ export default function Home() {
   });
 
   const onResult = useCallback((payload: any, isRestore = false) => {
+    // Backward compatibility for old history items
+    if (isRestore && !payload.analysis && (payload.retention_curve || payload.critical_moments)) {
+      payload = {
+        analysis: payload,
+        title: payload.title || "Restored Analysis",
+        model: payload.model || "AI",
+      };
+    }
     setResult(payload);
     if (!isRestore) {
       try {
