@@ -42,7 +42,7 @@ logging.basicConfig(level=logging.INFO, format="%(asctime)s - %(name)s - %(level
 logger = logging.getLogger("previewer")
 
 mongo_url = os.environ["MONGO_URL"]
-mongo_client = AsyncIOMotorClient(mongo_url)
+mongo_client = AsyncIOMotorClient(mongo_url, serverSelectionTimeoutMS=3000)
 db = mongo_client[os.environ["DB_NAME"]]
 
 EMERGENT_LLM_KEY = os.environ.get("EMERGENT_LLM_KEY") or os.environ.get("GEMINI_API_KEY")
@@ -94,7 +94,17 @@ def _cache_cleanup() -> None:
 
 
 app = FastAPI(title="PreViewers API")
+from pymongo.errors import ServerSelectionTimeoutError
+
 api_router = APIRouter(prefix="/api")
+
+@app.exception_handler(ServerSelectionTimeoutError)
+async def mongo_timeout_handler(request: Request, exc: ServerSelectionTimeoutError):
+    from fastapi.responses import JSONResponse
+    return JSONResponse(
+        status_code=503,
+        content={"detail": "Database connection failed. IMPORTANT: Please go to MongoDB Atlas -> Network Access -> Add IP Address -> Allow Access From Anywhere (0.0.0.0/0)"}
+    )
 
 
 # =============================================================================
