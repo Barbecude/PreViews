@@ -169,8 +169,8 @@ export default function Home() {
                 <RiskScore analysis={result.analysis} title={result?.title} />
                 
                 {result.videoFile ? (
-                  <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 items-start">
-                    <div className="w-full lg:col-span-2 sticky top-0 z-10">
+                  <div className="grid grid-cols-1 lg:grid-cols-4 gap-6 items-start">
+                    <div className="w-full lg:col-span-3 sticky top-0 z-10">
                       <InteractiveVideoPlayer 
                         videoFile={result.videoFile} 
                         criticalMoments={result.analysis.critical_moments} 
