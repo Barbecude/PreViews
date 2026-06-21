@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { sql } from "@/lib/neon";
 import { exchangeCode } from "@/lib/youtube-oauth";
+import { fetchChannelAnalytics } from "@/lib/youtube-api";
 import { cookies } from "next/headers";
 
 export async function GET(request: Request) {
@@ -9,7 +10,8 @@ export async function GET(request: Request) {
   const state = searchParams.get("state");
   const error = searchParams.get("error");
   
-  const publicUrl = process.env.APP_PUBLIC_URL?.replace(/\/$/, "") || "";
+  const origin = new URL(request.url).origin;
+  const publicUrl = origin;
 
   if (error) return NextResponse.redirect(`${publicUrl}/?yt_oauth=error&reason=${error}`);
   if (!code || !state) return NextResponse.redirect(`${publicUrl}/?yt_oauth=error&reason=missing_params`);
@@ -21,7 +23,7 @@ export async function GET(request: Request) {
     await sql`DELETE FROM oauth_states WHERE state = ${state}`;
 
     const flow = stateDoc.flow || "youtube_connect";
-    const tokens = await exchangeCode(code);
+    const tokens = await exchangeCode(code, origin);
 
     let userinfo: any = null;
     if (flow === "google_login" || tokens.id_token) {
@@ -80,9 +82,19 @@ export async function GET(request: Request) {
           connected_at = EXCLUDED.connected_at
       `;
 
-      // Note: fetching YouTube profile should ideally happen asynchronously
-      // For now, we will skip profile fetching in this route to keep it fast, 
-      // or we can implement a separate profile build endpoint.
+      try {
+        const { profile, videos } = await fetchChannelAnalytics(tokens.access_token);
+        await sql`
+          INSERT INTO channel_profiles (user_id, profile, videos, created_at, updated_at)
+          VALUES (${userId}, ${JSON.stringify(profile)}, ${JSON.stringify(videos)}, ${new Date().toISOString()}, ${new Date().toISOString()})
+          ON CONFLICT (user_id) DO UPDATE SET 
+            profile = EXCLUDED.profile,
+            videos = EXCLUDED.videos,
+            updated_at = EXCLUDED.updated_at
+        `;
+      } catch (e) {
+        console.error("Failed to fetch channel analytics during callback", e);
+      }
     }
 
     const response = NextResponse.redirect(`${publicUrl}/?${flow === "google_login" ? "google_login" : "yt_oauth"}=success#session_id=${sessionToken}`);

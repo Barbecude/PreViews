@@ -61,24 +61,121 @@ export async function analyzeContent({
   if (channelProfile && channelProfile.has_real_analytics) {
     const niche = channelProfile.title || "YouTube Channel";
     const totalVids = channelProfile.video_count || 0;
-    const avgRet = channelProfile.top_video_avg_view_percentage || 0;
+    
+    // Sort videos by views descending to get top 5
+    const sortedVideos = (channelProfile.videos || []).sort((a: any, b: any) => (b.views || 0) - (a.views || 0));
+    const top5Videos = sortedVideos.slice(0, 5);
 
     let vidsStr = "";
-    (channelProfile.top_5_videos || []).forEach((v: any, i: number) => {
-      vidsStr += `${i + 1}. "${v.title || ""}" — retensi ${v.avg_view_percentage || 0}% — durasi ${v.duration || 0} detik — views ${v.views || 0}\n`;
+    top5Videos.forEach((v: any, i: number) => {
+      let retentionStr = "N/A";
+      let viewsTrendStr = "N/A";
+
+      if (v.analytics) {
+        if (v.analytics.retention_graph && v.analytics.retention_graph.length > 0) {
+          // Sample retention at 25%, 50%, 75%, 100%
+          const r = v.analytics.retention_graph;
+          const getPoint = (targetRatio: number) => {
+            const point = r.find((p: any) => p.time_ratio >= targetRatio) || r[r.length - 1];
+            return point ? Math.round(point.watch_ratio * 100) + "%" : "-";
+          };
+          retentionStr = `25% durasi=${getPoint(0.25)}, 50% durasi=${getPoint(0.50)}, 75% durasi=${getPoint(0.75)}`;
+        }
+        if (v.analytics.views_graph && v.analytics.views_graph.length > 0) {
+          const vg = v.analytics.views_graph;
+          const totalDays = vg.length;
+          viewsTrendStr = `Dilihat selama ${totalDays} hari berturut-turut. Puncak view harian: ${Math.max(...vg.map((d: any) => d.views))} views.`;
+        }
+      }
+
+      vidsStr += `${i + 1}. "${v.title || ""}"\n   - views: ${v.views || 0} | likes: ${v.likes || 0} | durasi: ${v.duration || "N/A"}\n   - Grafik Retensi: ${retentionStr}\n   - Tren Views: ${viewsTrendStr}\n`;
     });
+
+    // Format demographics
+    let demoStr = "";
+    if (channelProfile.demographics) {
+      if (channelProfile.demographics.country) {
+        demoStr += "Top Negara Penonton: \n";
+        Object.entries(channelProfile.demographics.country)
+          .sort((a: any, b: any) => b[1] - a[1])
+          .slice(0, 3)
+          .forEach(([country, views]) => {
+            demoStr += `- ${country}: ${views} views\n`;
+          });
+      }
+      if (channelProfile.demographics.ageGroup) {
+        demoStr += "\nTop Umur Penonton: \n";
+        Object.entries(channelProfile.demographics.ageGroup)
+          .sort((a: any, b: any) => b[1] - a[1])
+          .slice(0, 3)
+          .forEach(([age, views]) => {
+            const ageLabel = age.replace("age", "");
+            demoStr += `- ${ageLabel} tahun: ${views} views\n`;
+          });
+      }
+      if (channelProfile.demographics.gender) {
+        demoStr += "\nTop Gender Penonton: \n";
+        Object.entries(channelProfile.demographics.gender)
+          .sort((a: any, b: any) => b[1] - a[1])
+          .slice(0, 2)
+          .forEach(([gender, views]) => {
+            demoStr += `- ${gender}: ${views} views\n`;
+          });
+      }
+    }
+
+    // Format Analytics
+    let analyticsStr = "";
+    if (channelProfile.analytics) {
+      if (channelProfile.analytics.trafficSource) {
+        analyticsStr += "Sumber Trafik Utama (Traffic Sources): \n";
+        Object.entries(channelProfile.analytics.trafficSource)
+          .sort((a: any, b: any) => b[1] - a[1])
+          .slice(0, 3)
+          .forEach(([source, views]) => {
+            analyticsStr += `- ${source}: ${views} views\n`;
+          });
+      }
+      if (channelProfile.analytics.deviceType) {
+        analyticsStr += "\nTipe Perangkat Utama (Device Types): \n";
+        Object.entries(channelProfile.analytics.deviceType)
+          .sort((a: any, b: any) => b[1] - a[1])
+          .slice(0, 3)
+          .forEach(([device, views]) => {
+            analyticsStr += `- ${device}: ${views} views\n`;
+          });
+      }
+    }
+
+    let topicsStr = "";
+    if (channelProfile.topics) topicsStr += `\nTopik Channel: ${channelProfile.topics}`;
+    if (channelProfile.keywords) topicsStr += `\nKata Kunci (Keywords): ${channelProfile.keywords}`;
 
     channelDataStr = `
 =============================================================
 STATUS YOUTUBE: SUDAH TERHUBUNG! 
-BERIKUT ADALAH DATA HISTORI CHANNEL YOUTUBE PENGGUNA:
+BERIKUT ADALAH DATA HISTORI CHANNEL YOUTUBE PENGGUNA (28 Hari Terakhir):
 =============================================================
-Niche channel: ${niche}
-Total video: ${totalVids}
-Rata-rata retensi: ${avgRet}%
+Nama Channel: ${niche}
+Total video di channel: ${totalVids}${topicsStr}
 
-Riwayat 5 video terbaik:
-${vidsStr}
+Riwayat 5 video tersukses (views terbanyak):
+${vidsStr || "(belum ada video yang ditarik)"}
+
+Demografi Penonton:
+${demoStr || "(data demografi belum tersedia/privat)"}
+
+Analitik Penonton:
+${analyticsStr || "(data analitik belum tersedia/privat)"}
+
+INSTRUKSI KHUSUS UNTUK AI:
+Analisis video ini berdasarkan data di atas secara personal!
+- SEBUTKAN JUDUL SPESIFIK: Wajib mengutip judul video dari data di atas secara langsung (contoh: "Video serupa Anda sebelumnya yang berjudul X mengalami penurunan retensi, sehingga untuk video ini Anda harus...").
+- DUKUNG TOPIK BARU: Jika kreator membuat naskah yang topiknya berbeda dengan video sukses masa lalunya, jangan larang mereka. Katakan bahwa tidak apa-apa mencoba hal baru, tapi berikan panduan ekstra agar penonton lama tetap tertarik.
+- Jika mayoritas penonton menggunakan MOBILE (HP), sarankan pacing cepat dan teks layar/grafis yang mudah dibaca di layar kecil.
+- Jika trafik terbesar dari SEARCH, sarankan optimasi SEO di judul/deskripsi. 
+- Jika umur mayoritas 13-17 atau 18-24, pastikan Hook awal sangat cepat (attention span pendek).
+- PERHATIKAN GRAFIK RETENSI HISTORIS: Lihat kapan persentase retensi drop paling parah pada riwayat video tersukses. Peringatkan kreator untuk memberikan variasi pacing di sekitar durasi tersebut!
 =============================================================
 `;
   }
@@ -132,14 +229,10 @@ ${vidsStr}
     if (!result.historical_correlation) result.historical_correlation = fallbackMsg;
   } else {
     if (!result.comparison_against_previous) {
-      const ctr = channelProfile.top_video_avg_ctr_percent;
-      const retention = channelProfile.top_video_avg_view_percentage;
-      const ctrStr = ctr !== undefined ? `${ctr}% (Source: YouTube Analytics API, Field: ctr_percent)` : fallbackMsg;
-      const retentionStr = retention !== undefined ? `${retention}% (Source: YouTube Analytics API, Field: averageViewPercentage)` : fallbackMsg;
-      result.comparison_against_previous = `Top videos CTR: ${ctrStr}\n\nTop videos Average View Percentage: ${retentionStr}`;
+      result.comparison_against_previous = `AI secara dinamis membandingkan video ini dengan 5 video tersukses Anda sebelumnya (berdasarkan view count) dan demografi penonton (negara & umur).`;
     }
     if (!result.historical_correlation) {
-      result.historical_correlation = "AI qualitatively analyzed correlation with past top videos.";
+      result.historical_correlation = "AI secara kualitatif menganalisis korelasi naskah/video ini dengan histori masa lalu Anda.";
     }
   }
 

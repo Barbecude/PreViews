@@ -9,9 +9,10 @@ export const YOUTUBE_SCOPES = [
   "https://www.googleapis.com/auth/yt-analytics.readonly",
 ];
 
-export function buildAuthUrl(state: string, scopes: string[] = YOUTUBE_SCOPES): string {
+export function buildAuthUrl(state: string, scopes: string[] = YOUTUBE_SCOPES, origin?: string): string {
   const clientId = process.env.GOOGLE_OAUTH_CLIENT_ID;
-  const redirectUri = `${process.env.APP_PUBLIC_URL?.replace(/\/$/, "")}/api/oauth/youtube/callback`;
+  const baseUrl = origin || process.env.APP_PUBLIC_URL?.replace(/\/$/, "") || "http://localhost:3000";
+  const redirectUri = `${baseUrl}/api/oauth/youtube/callback`;
   
   if (!clientId) throw new Error("GOOGLE_OAUTH_CLIENT_ID is not configured");
 
@@ -28,10 +29,11 @@ export function buildAuthUrl(state: string, scopes: string[] = YOUTUBE_SCOPES): 
   return `https://accounts.google.com/o/oauth2/v2/auth?${params.toString()}`;
 }
 
-export async function exchangeCode(code: string) {
+export async function exchangeCode(code: string, origin?: string) {
   const clientId = process.env.GOOGLE_OAUTH_CLIENT_ID;
   const clientSecret = process.env.GOOGLE_OAUTH_CLIENT_SECRET;
-  const redirectUri = `${process.env.APP_PUBLIC_URL?.replace(/\/$/, "")}/api/oauth/youtube/callback`;
+  const baseUrl = origin || process.env.APP_PUBLIC_URL?.replace(/\/$/, "") || "http://localhost:3000";
+  const redirectUri = `${baseUrl}/api/oauth/youtube/callback`;
 
   if (!clientId || !clientSecret) throw new Error("Missing OAuth credentials");
 

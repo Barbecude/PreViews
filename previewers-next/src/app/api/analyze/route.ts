@@ -21,11 +21,11 @@ export async function POST(request: Request) {
     }
 
     if (req.use_channel_profile && user) {
-      const cps = await sql`SELECT profile FROM channel_profiles WHERE user_id = ${user.user_id}`;
+      const cps = await sql`SELECT profile, videos FROM channel_profiles WHERE user_id = ${user.user_id}`;
       const cp = cps[0];
 
       if (cp && cp.profile) {
-        channelProfile = cp.profile;
+        channelProfile = { ...cp.profile, videos: cp.videos };
         if (channelProfile.has_real_analytics) {
           signals.push("Real channel analytics (audience retention, CTR)");
         } else {
