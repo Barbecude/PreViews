@@ -139,7 +139,7 @@ export default function Home() {
       <RecentAnalyses onRestore={onResult} />
 
       <Dialog open={!!result} onOpenChange={(open) => { if (!open) reset(); }}>
-        <DialogContent showCloseButton={false} className="max-w-[95vw] md:max-w-[900px] w-full max-h-[90vh] overflow-y-auto p-0 border-border bg-background rounded-2xl sm:rounded-[32px]">
+        <DialogContent showCloseButton={false} className={`max-w-[95vw] w-full max-h-[90vh] overflow-y-auto p-0 border-border bg-background rounded-2xl sm:rounded-[32px] ${result?.videoFile ? 'lg:max-w-[1200px] xl:max-w-[1400px]' : 'md:max-w-[900px]'}`}>
           <div className="px-5 sm:px-10 py-8 sm:py-12 space-y-6">
             <div className="flex items-center justify-between gap-4">
               <div className="min-w-0">
