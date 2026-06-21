@@ -144,13 +144,13 @@ const extractAudio = async (file, onProgress) => {
     await ffmpeg.createDir('/mnt');
     await ffmpeg.mount('WORKERFS', { files: [file] }, '/mnt');
     const inputName = `/mnt/${file.name}`;
-    await ffmpeg.exec(['-i', inputName, '-vn', '-acodec', 'libmp3lame', '-ac', '1', '-ar', '16k', '-b:a', '16k', outputName]);
+    await ffmpeg.exec(['-i', inputName, '-vn', '-acodec', 'libmp3lame', '-ac', '1', '-ar', '8000', '-b:a', '8k', outputName]);
     await ffmpeg.unmount('/mnt');
   } catch (e) {
     console.error("WORKERFS failed, falling back to fetchFile", e);
     const inputName = 'input' + file.name.substring(file.name.lastIndexOf('.'));
     await ffmpeg.writeFile(inputName, await fetchFile(file));
-    await ffmpeg.exec(['-i', inputName, '-vn', '-acodec', 'libmp3lame', '-ac', '1', '-ar', '16k', '-b:a', '16k', outputName]);
+    await ffmpeg.exec(['-i', inputName, '-vn', '-acodec', 'libmp3lame', '-ac', '1', '-ar', '8000', '-b:a', '8k', outputName]);
   }
 
   const data = await ffmpeg.readFile(outputName);
@@ -351,10 +351,10 @@ export default function InputSection({ user, onResult }) {
         }
       }
 
-      if (fileToUpload.size > 4.5 * 1024 * 1024) {
+      if (fileToUpload.size > 4.0 * 1000 * 1000) {
         throw new Error(lang === "id" 
-          ? "Gagal mengekstrak audio lokal. Ukuran video terlalu besar (mendekati/lebih dari 1GB) sehingga browser kehabisan memori. Vercel menolak file mentah di atas 4.5MB." 
-          : "Failed to extract local audio. Video is too large for the browser to process. Raw uploads are limited to 4.5MB.");
+          ? "Durasi video terlalu panjang. Vercel menolak file mentah di atas 4MB. Untuk video berdurasi lebih dari 1 jam, gunakan versi Pro atau potong durasinya." 
+          : "Video duration is too long. Raw uploads are limited to 4MB (approx 1 hour). Please trim your video.");
       }
 
       const fd = new FormData();
