@@ -11,7 +11,7 @@ export async function GET(request: Request) {
   const error = searchParams.get("error");
   
   const protocol = request.headers.get("x-forwarded-proto") || (request.url.startsWith("https") ? "https" : "http");
-  const host = request.headers.get("host");
+  const host = request.headers.get("x-forwarded-host") || request.headers.get("host");
   const origin = host ? `${protocol}://${host}` : new URL(request.url).origin;
   const publicUrl = origin;
 
