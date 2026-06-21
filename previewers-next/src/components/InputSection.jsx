@@ -138,11 +138,20 @@ const extractAudio = async (file, onProgress) => {
     wasmURL: 'https://unpkg.com/@ffmpeg/core@0.12.6/dist/umd/ffmpeg-core.wasm',
   });
 
-  const inputName = 'input' + file.name.substring(file.name.lastIndexOf('.'));
   const outputName = 'output.mp3';
 
-  await ffmpeg.writeFile(inputName, await fetchFile(file));
-  await ffmpeg.exec(['-i', inputName, '-vn', '-acodec', 'libmp3lame', '-ac', '1', '-ar', '16000', '-b:a', '16k', outputName]);
+  try {
+    await ffmpeg.createDir('/mnt');
+    await ffmpeg.mount('WORKERFS', { files: [file] }, '/mnt');
+    const inputName = `/mnt/${file.name}`;
+    await ffmpeg.exec(['-i', inputName, '-vn', '-acodec', 'libmp3lame', '-ac', '1', '-ar', '16k', '-b:a', '16k', outputName]);
+    await ffmpeg.unmount('/mnt');
+  } catch (e) {
+    console.error("WORKERFS failed, falling back to fetchFile", e);
+    const inputName = 'input' + file.name.substring(file.name.lastIndexOf('.'));
+    await ffmpeg.writeFile(inputName, await fetchFile(file));
+    await ffmpeg.exec(['-i', inputName, '-vn', '-acodec', 'libmp3lame', '-ac', '1', '-ar', '16k', '-b:a', '16k', outputName]);
+  }
 
   const data = await ffmpeg.readFile(outputName);
   return new Blob([data.buffer], { type: 'audio/mp3' });
@@ -340,6 +349,12 @@ export default function InputSection({ user, onResult }) {
           console.error("Local extraction failed, falling back to direct upload:", err);
           // If FFmpeg fails (e.g. OOM), fallback to original file
         }
+      }
+
+      if (fileToUpload.size > 4.5 * 1024 * 1024) {
+        throw new Error(lang === "id" 
+          ? "Gagal mengekstrak audio lokal. Ukuran video terlalu besar (mendekati/lebih dari 1GB) sehingga browser kehabisan memori. Vercel menolak file mentah di atas 4.5MB." 
+          : "Failed to extract local audio. Video is too large for the browser to process. Raw uploads are limited to 4.5MB.");
       }
 
       const fd = new FormData();
