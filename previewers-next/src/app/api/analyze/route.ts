@@ -11,7 +11,7 @@ export async function POST(request: Request) {
 
     let signals: string[] = [];
     let script = req.script?.trim() || null;
-    let frames = null;
+    let frames = req.frames || null;
     let channelProfile = null;
     let videoLength = null;
 
@@ -36,6 +36,10 @@ export async function POST(request: Request) {
 
     if (script) {
       signals.push("Script");
+    }
+
+    if (frames && frames.length > 0) {
+      signals.push("Visual frames");
     }
 
     if (!script && !videoLength && !channelProfile) {

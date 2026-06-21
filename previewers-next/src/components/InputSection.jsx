@@ -1,5 +1,7 @@
 import React, { useRef, useState, useMemo, useEffect } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { FFmpeg } from "@ffmpeg/ffmpeg";
+import { fetchFile } from "@ffmpeg/util";
 import {
   FileVideo,
   X,
@@ -76,6 +78,75 @@ function fmtDur(sec) {
   const s = String(sec % 60).padStart(2, "0");
   return `${m}m ${s}s`;
 }
+
+const extractFrames = (file, intervalSeconds = 5) => {
+  return new Promise((resolve, reject) => {
+    const video = document.createElement("video");
+    video.preload = "metadata";
+    video.src = URL.createObjectURL(file);
+    video.muted = true;
+    video.playsInline = true;
+
+    video.onloadedmetadata = () => {
+      const duration = video.duration;
+      const frames = [];
+      let currentTime = 0;
+
+      const canvas = document.createElement("canvas");
+      const ctx = canvas.getContext("2d");
+
+      // Limit total frames to avoid huge payloads (e.g. max 30 frames)
+      const step = Math.max(intervalSeconds, duration / 30);
+      
+      const captureFrame = () => {
+        if (currentTime >= duration || frames.length >= 30) {
+          URL.revokeObjectURL(video.src);
+          resolve(frames);
+          return;
+        }
+        video.currentTime = currentTime;
+      };
+
+      video.onseeked = () => {
+        // resize to max 512x512
+        const scale = Math.min(512 / video.videoWidth, 512 / video.videoHeight, 1);
+        canvas.width = video.videoWidth * scale;
+        canvas.height = video.videoHeight * scale;
+        ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+        
+        frames.push({
+          timestamp_seconds: currentTime,
+          b64: canvas.toDataURL("image/jpeg", 0.6).replace(/^data:image\/jpeg;base64,/, "")
+        });
+        
+        currentTime += step;
+        captureFrame();
+      };
+
+      video.onerror = () => reject(new Error("Error loading video for frame extraction"));
+      captureFrame();
+    };
+  });
+};
+
+const extractAudio = async (file, onProgress) => {
+  const ffmpeg = new FFmpeg();
+  ffmpeg.on('progress', ({ progress }) => onProgress(progress));
+
+  await ffmpeg.load({
+    coreURL: 'https://unpkg.com/@ffmpeg/core@0.12.6/dist/umd/ffmpeg-core.js',
+    wasmURL: 'https://unpkg.com/@ffmpeg/core@0.12.6/dist/umd/ffmpeg-core.wasm',
+  });
+
+  const inputName = 'input' + file.name.substring(file.name.lastIndexOf('.'));
+  const outputName = 'output.mp3';
+
+  await ffmpeg.writeFile(inputName, await fetchFile(file));
+  await ffmpeg.exec(['-i', inputName, '-vn', '-acodec', 'libmp3lame', '-ac', '1', '-ar', '16000', '-b:a', '16k', outputName]);
+
+  const data = await ffmpeg.readFile(outputName);
+  return new Blob([data.buffer], { type: 'audio/mp3' });
+};
 
 // ─── Script stats bar ─────────────────────────────────────────────────────────
 
@@ -251,11 +322,37 @@ export default function InputSection({ user, onResult }) {
     setUploadProgress(0);
     setLoading("transcribing");
     try {
+      let fileToUpload = file;
+      let extractedFrames = [];
+      const isVideo = ["mp4", "mov", "webm"].includes(ext);
+
+      if (isVideo) {
+        setUploadProgress(2);
+        try {
+          extractedFrames = await extractFrames(file, 5);
+          setUploadProgress(15);
+          
+          const audioBlob = await extractAudio(file, (p) => {
+            setUploadProgress(15 + Math.floor(p * 35)); // 15 to 50
+          });
+          fileToUpload = new File([audioBlob], file.name.replace(/\.[^/.]+$/, ".mp3"), { type: "audio/mp3" });
+        } catch (err) {
+          console.error("Local extraction failed, falling back to direct upload:", err);
+          // If FFmpeg fails (e.g. OOM), fallback to original file
+        }
+      }
+
       const fd = new FormData();
-      fd.append("file", file);
+      fd.append("file", fileToUpload);
       const data = await postFormData(`${BACKEND}/api/transcribe`, fd, {
-        onProgress: (percent) => setUploadProgress(percent),
+        onProgress: (percent) => setUploadProgress(isVideo ? 50 + Math.floor(percent/2) : percent),
       });
+
+      if (extractedFrames.length > 0) {
+        data.frames = extractedFrames;
+        data.has_visual = true;
+      }
+
       setVideoData(data);
       if (data.transcript) {
         setScript((prev) => (prev ? prev + "\n\n" + data.transcript : data.transcript));
@@ -325,6 +422,7 @@ export default function InputSection({ user, onResult }) {
       const result = await postJson(`${BACKEND}/api/analyze`, {
         script: script.trim() || undefined,
         video_upload_id: videoData?.upload_id || undefined,
+        frames: videoData?.frames || undefined,
         use_channel_profile: ytConnected,
         model: aiModel,
         title: title.trim() || undefined,
