@@ -3,6 +3,9 @@
 @import "@fontsource-variable/inter";
 
 @custom-variant dark (&:is(.dark *));
+@custom-variant data-horizontal (&[data-orientation=horizontal]);
+@custom-variant data-vertical (&[data-orientation=vertical]);
+@custom-variant data-active (&[data-state=active]);
 
 @theme inline {
     --font-heading: var(--font-sans);
