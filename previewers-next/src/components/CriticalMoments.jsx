@@ -47,7 +47,10 @@ const FilterBtn = ({ active, count, onClick, label, colorClass, testId }) => (
 
 const severityRank = { high: 0, medium: 1, low: 2 };
 
-export default function CriticalMoments({ moments = [], onSeek = null }) {
+/**
+ * @param {{ moments: any[], onSeek?: (time: number) => void }} props
+ */
+export default function CriticalMoments({ moments = [], onSeek }) {
   const [filter, setFilter] = useState("all");
 
   const counts = useMemo(() => {

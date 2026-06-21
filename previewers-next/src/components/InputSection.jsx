@@ -752,7 +752,7 @@ export default function InputSection({ user, onResult }) {
         </Tabs>
 
         {/* Bottom bar: YouTube Connect + Model Selector + Analyze */}
-        <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
+        <div className="mt-4 flex flex-wrap items-center justify-between gap-3 sticky bottom-0 md:bottom-4 z-50 bg-background/95 backdrop-blur-md p-3 md:p-4 rounded-xl md:rounded-2xl border border-border shadow-lg">
           {/* Left side: YouTube Connect */}
           <div className="flex items-center gap-2">
             {ytConnected && ytProfile ? (

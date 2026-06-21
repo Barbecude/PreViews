@@ -179,7 +179,7 @@ export default function Home() {
                       data={result.analysis.retention_curve}
                       criticalMoments={result.analysis.critical_moments}
                     />
-                    <CriticalMoments moments={result.analysis.critical_moments} />
+                    <CriticalMoments moments={result.analysis.critical_moments} onSeek={() => {}} />
                   </>
                 )}
                 
@@ -215,7 +215,7 @@ export default function Home() {
               data={MOCK_ANALYSIS_MODE_B.retention_curve}
               criticalMoments={MOCK_ANALYSIS_MODE_B.critical_moments}
             />
-            <CriticalMoments moments={MOCK_ANALYSIS_MODE_B.critical_moments} />
+            <CriticalMoments moments={MOCK_ANALYSIS_MODE_B.critical_moments} onSeek={() => {}} />
             <RecommendationList recommendations={MOCK_ANALYSIS_MODE_B.recommendations} />
           </div>
         </DialogContent>
