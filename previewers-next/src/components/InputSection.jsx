@@ -440,6 +440,7 @@ export default function InputSection({ user, onResult }) {
         title: title.trim() || videoFile?.name || "Untitled Analysis",
         method: signalParts.join(" + ") || "unified",
         model: aiModel,
+        videoFile: videoFile,
       });
     } catch (e) {
       setError(e.message || "Analysis failed. Try again.");

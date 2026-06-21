@@ -8,6 +8,7 @@ import RetentionChart from "@/components/RetentionChart";
 import CriticalMoments from "@/components/CriticalMoments";
 import RecommendationList from "@/components/RecommendationList";
 import RecentAnalyses from "@/components/RecentAnalyses";
+import InteractiveVideoPlayer from "@/components/InteractiveVideoPlayer";
 import { X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
@@ -61,6 +62,14 @@ const MOCK_ANALYSIS_MODE_B: any = {
 export default function Home() {
   const [result, setResult] = useState<any>(null);
   const inputRef = useRef<HTMLDivElement>(null);
+  const videoRef = useRef<HTMLVideoElement>(null);
+
+  const handleSeek = (time: number) => {
+    if (videoRef.current) {
+      videoRef.current.currentTime = time;
+      videoRef.current.play().catch(() => {});
+    }
+  };
 
   const { data: user } = useQuery({
     queryKey: ["auth-me"],
@@ -150,11 +159,30 @@ export default function Home() {
             {result && (
               <>
                 <RiskScore analysis={result.analysis} title={result?.title} />
-                <RetentionChart
-                  data={result.analysis.retention_curve}
-                  criticalMoments={result.analysis.critical_moments}
-                />
-                <CriticalMoments moments={result.analysis.critical_moments} />
+                
+                {result.videoFile ? (
+                  <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 items-start">
+                    <div className="w-full sticky top-0 z-10">
+                      <InteractiveVideoPlayer 
+                        videoFile={result.videoFile} 
+                        criticalMoments={result.analysis.critical_moments} 
+                        videoRef={videoRef}
+                      />
+                    </div>
+                    <div className="w-full">
+                      <CriticalMoments moments={result.analysis.critical_moments} onSeek={handleSeek} />
+                    </div>
+                  </div>
+                ) : (
+                  <>
+                    <RetentionChart
+                      data={result.analysis.retention_curve}
+                      criticalMoments={result.analysis.critical_moments}
+                    />
+                    <CriticalMoments moments={result.analysis.critical_moments} />
+                  </>
+                )}
+                
                 <RecommendationList recommendations={result.analysis.recommendations} />
               </>
             )}

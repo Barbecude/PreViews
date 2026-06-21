@@ -47,7 +47,7 @@ const FilterBtn = ({ active, count, onClick, label, colorClass, testId }) => (
 
 const severityRank = { high: 0, medium: 1, low: 2 };
 
-export default function CriticalMoments({ moments = [] }) {
+export default function CriticalMoments({ moments = [], onSeek }) {
   const [filter, setFilter] = useState("all");
 
   const counts = useMemo(() => {
@@ -97,14 +97,15 @@ export default function CriticalMoments({ moments = [] }) {
                 <li
                   key={i}
                   data-testid={`${RESULTS.criticalMomentItem}-${i}`}
-                  className="py-3 flex items-start gap-3 hover:bg-secondary/30 -mx-2 px-2 rounded-md transition-colors"
+                  onClick={() => onSeek && m.timestamp_seconds !== undefined && onSeek(m.timestamp_seconds)}
+                  className={`py-3 flex items-start gap-3 hover:bg-secondary/30 -mx-2 px-2 rounded-md transition-colors ${onSeek ? "cursor-pointer" : ""}`}
                 >
                   <div className={`w-9 h-9 rounded-md flex items-center justify-center shrink-0 border ${sev.bg} border-${m.severity === 'high' ? 'destructive' : m.severity === 'medium' ? 'orange-500' : 'primary'}/30`}>
                     <Icon size={16} className={sev.text} />
                   </div>
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center gap-2 flex-wrap">
-                      <span className="font-mono text-sm font-bold text-foreground">
+                      <span className="font-mono text-sm font-bold text-foreground hover:text-primary transition-colors">
                         {m.timestamp_label || `${Math.floor((m.timestamp_seconds || 0) / 60)}:${Math.floor((m.timestamp_seconds || 0) % 60).toString().padStart(2, '0')}`}
                       </span>
                       <Badge variant={sev.badgeVariant} className="text-[10px] px-1.5 py-0 h-5">
