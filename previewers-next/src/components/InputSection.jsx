@@ -351,28 +351,74 @@ export default function InputSection({ user, onResult }) {
         }
       }
 
-      if (fileToUpload.size > 4.0 * 1000 * 1000) {
-        throw new Error(lang === "id" 
-          ? "Durasi video terlalu panjang. Vercel menolak file mentah di atas 4MB. Untuk video berdurasi lebih dari 1 jam, gunakan versi Pro atau potong durasinya." 
-          : "Video duration is too long. Raw uploads are limited to 4MB (approx 1 hour). Please trim your video.");
-      }
+      const MAX_CHUNK_SIZE = 3.5 * 1024 * 1024; // 3.5 MB
 
-      const fd = new FormData();
-      fd.append("file", fileToUpload);
-      const data = await postFormData(`${BACKEND}/api/transcribe`, fd, {
-        onProgress: (percent) => setUploadProgress(isVideo ? 50 + Math.floor(percent/2) : percent),
-      });
+      if (fileToUpload.size > MAX_CHUNK_SIZE) {
+        setUploadProgress(50);
+        let chunks = [];
+        for (let offset = 0; offset < fileToUpload.size; offset += MAX_CHUNK_SIZE) {
+          chunks.push(fileToUpload.slice(offset, offset + MAX_CHUNK_SIZE, "audio/mp3"));
+        }
+        
+        let allTranscripts = [];
+        let totalDuration = 0;
+        let lastUploadId = "";
+        
+        for (let i = 0; i < chunks.length; i++) {
+          const chunkFile = new File([chunks[i]], `chunk${i}.mp3`, { type: "audio/mp3" });
+          const fd = new FormData();
+          fd.append("file", chunkFile);
+          
+          const chunkData = await postFormData(`${BACKEND}/api/transcribe`, fd, {
+            onProgress: (percent) => {
+              const base = 50 + (i / chunks.length) * 50;
+              const added = (percent / 100) * (50 / chunks.length);
+              setUploadProgress(Math.floor(base + added));
+            }
+          });
+          
+          allTranscripts.push(chunkData.transcript);
+          totalDuration += chunkData.duration_seconds || 0;
+          lastUploadId = chunkData.upload_id || lastUploadId;
+          
+          if (i < chunks.length - 1) {
+            await new Promise(r => setTimeout(r, 2000));
+          }
+        }
+        
+        const finalData = {
+          upload_id: lastUploadId || (window.crypto && window.crypto.randomUUID ? window.crypto.randomUUID().replace(/-/g, "") : "upload_" + Date.now()),
+          transcript: allTranscripts.join(" "),
+          duration_seconds: totalDuration,
+          frame_count: extractedFrames.length,
+          has_visual: isVideo,
+          filename: file.name,
+          frames: extractedFrames
+        };
+        
+        setVideoData(finalData);
+        if (finalData.transcript) {
+          setScript((prev) => (prev ? prev + "\n\n" + finalData.transcript : finalData.transcript));
+        }
+        if (!title) setTitle(file.name.replace(/\.[^/.]+$/, ""));
+      } else {
+        const fd = new FormData();
+        fd.append("file", fileToUpload);
+        const data = await postFormData(`${BACKEND}/api/transcribe`, fd, {
+          onProgress: (percent) => setUploadProgress(isVideo ? 50 + Math.floor(percent/2) : percent),
+        });
 
-      if (extractedFrames.length > 0) {
-        data.frames = extractedFrames;
-        data.has_visual = true;
-      }
+        if (extractedFrames.length > 0) {
+          data.frames = extractedFrames;
+          data.has_visual = true;
+        }
 
-      setVideoData(data);
-      if (data.transcript) {
-        setScript((prev) => (prev ? prev + "\n\n" + data.transcript : data.transcript));
+        setVideoData(data);
+        if (data.transcript) {
+          setScript((prev) => (prev ? prev + "\n\n" + data.transcript : data.transcript));
+        }
+        if (!title) setTitle(file.name.replace(/\.[^/.]+$/, ""));
       }
-      if (!title) setTitle(file.name.replace(/\.[^/.]+$/, ""));
     } catch (e) {
       let errMsg = e.message || "Transcription failed. Try again.";
       if (errMsg.includes("429") || errMsg.includes("RESOURCE_EXHAUSTED") || errMsg.includes("Quota") || errMsg.includes("limit")) {
