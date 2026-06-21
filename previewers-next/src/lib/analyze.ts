@@ -224,17 +224,6 @@ Analisis video ini berdasarkan data di atas secara personal!
   const hasAnalytics = channelProfile && channelProfile.has_real_analytics;
   const fallbackMsg = "This metric cannot be retrieved because YouTube Analytics API does not expose it with the current permissions.";
 
-  if (!hasAnalytics) {
-    if (!result.comparison_against_previous) result.comparison_against_previous = fallbackMsg;
-    if (!result.historical_correlation) result.historical_correlation = fallbackMsg;
-  } else {
-    if (!result.comparison_against_previous) {
-      result.comparison_against_previous = `AI secara dinamis membandingkan video ini dengan 5 video tersukses Anda sebelumnya (berdasarkan view count) dan demografi penonton (negara & umur).`;
-    }
-    if (!result.historical_correlation) {
-      result.historical_correlation = "AI secara kualitatif menganalisis korelasi naskah/video ini dengan histori masa lalu Anda.";
-    }
-  }
 
   return result;
 }

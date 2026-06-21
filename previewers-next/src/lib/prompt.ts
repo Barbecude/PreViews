@@ -177,10 +177,8 @@ Petakan hasil analisismu ke dalam skema JSON berikut:
   "critical_moments": [{"timestamp_seconds": <int>, "timestamp_label": "m:ss", "type": "slow_hook|off_topic|dead_zone|confusing|repetitive|spike|strong_moment", "severity": "low|medium|high", "description": <string (Observasi & Dampak)>, "suggestion": <string (Saran)>}, ...],
   "section_scores": [{"name": <string>, "start_seconds": <int>, "end_seconds": <int>, "score": <0-100>, "notes": <string (Prediksi titik drop-off)>}, ...],
   "recommendations": [{"priority": <int>, "title": <string>, "description": <string (Prioritas Perbaikan terstruktur)>, "impact": "low|medium|high"}, ...],
-  "summary_paragraph": <string (Kesimpulan eksekutif. WAJIB cantumkan apakah analisis berdasarkan histori channel atau tidak sesuai aturan di atas)>,
+  "summary_paragraph": <string (Kesimpulan eksekutif. WAJIB cantumkan apakah analisis berdasarkan histori channel atau tidak sesuai aturan di atas. JIKA ada histori channel, campurkan perbandingan pola retensi video terbaik vs video saat ini, serta korelasi taktik historis channel dengan script ini, langsung ke dalam paragraf ini dengan bahasa yang mengalir)>,
   "qualitative_findings": [<string (Temuan Spesifik berformat 'OBSERVASI: ... | DATA PEMBANDING: ... | DAMPAK: ... | SARAN: ... | CONFIDENCE: [Tinggi/Sedang/Rendah]')>, ...],
-  "comparison_against_previous": <string (Perbandingan pola retensi/CTR video terbaik vs video saat ini)>,
-  "historical_correlation": <string (Korelasi taktik historis channel dengan script saat ini)>,
   "signals_used": [<string>, ...]
 }
 `;

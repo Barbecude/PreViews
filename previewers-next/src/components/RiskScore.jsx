@@ -75,32 +75,7 @@ export default function RiskScore({ analysis, title }) {
               </p>
             )}
 
-            {(analysis.comparison_against_previous || analysis.historical_correlation) && (
-              <div className="mt-6 grid grid-cols-1 sm:grid-cols-2 gap-4 pt-5 border-t border-border">
-                {analysis.comparison_against_previous && (
-                 <Card className="p-4 bg-secondary/30 shadow-none border-border">
-                    <div className="flex items-center gap-2 text-xs font-bold text-foreground mb-2 uppercase tracking-wider">
-                      <History size={14} className="text-primary" />
-                      Konten Sebelumnya
-                    </div>
-                    <p className="text-[13px] text-muted-foreground leading-relaxed whitespace-pre-wrap">
-                      {analysis.comparison_against_previous}
-                    </p>
-                  </Card>
-                )}
-                {analysis.historical_correlation && (
-                  <Card className="p-4 bg-secondary/30 shadow-none border-border">
-                    <div className="flex items-center gap-2 text-xs font-bold text-foreground mb-2 uppercase tracking-wider">
-                      <BarChart3 size={14} className="text-primary" />
-                      Analisis Channel
-                    </div>
-                    <p className="text-[13px] text-muted-foreground leading-relaxed whitespace-pre-wrap">
-                      {analysis.historical_correlation}
-                    </p>
-                  </Card>
-                )}
-              </div>
-            )}
+
           </div>
         </div>
       </CardContent>
