@@ -13,9 +13,12 @@ function getBackendUrl() {
   if (env && env !== "undefined") return env.replace(/\/+$/, "");
   // Use the same hostname as frontend to avoid CORS/incognito cookie block issues
   if (typeof window !== "undefined") {
-    return `http://${window.location.hostname}:8099`;
+    if (window.location.hostname === "localhost" || window.location.hostname === "127.0.0.1") {
+      return `http://${window.location.hostname}:8099`;
+    }
+    return ""; // On Vercel, backend is served on same origin
   }
-  return "http://localhost:8099";
+  return "";
 }
 
 export const BACKEND = getBackendUrl();

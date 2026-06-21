@@ -20,7 +20,7 @@ from urllib.parse import urlencode
 
 import httpx
 
-from youtube_client import _parse_iso8601_duration
+from api_lib.youtube_client import _parse_iso8601_duration
 
 logger = logging.getLogger("previewer.youtube_oauth")
 

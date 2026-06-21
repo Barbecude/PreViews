@@ -23,7 +23,7 @@ from pydantic import BaseModel
 from google import genai
 from google.genai import types
 
-from youtube_oauth import (
+from api_lib.youtube_oauth import (
     build_auth_url,
     exchange_code,
     refresh_token as oauth_refresh_token,
@@ -32,7 +32,7 @@ from youtube_oauth import (
     is_oauth_configured,
     GOOGLE_LOGIN_SCOPES,
 )
-from youtube_client import get_api_key, fetch_channel_profile
+from api_lib.youtube_client import get_api_key, fetch_channel_profile
 
 
 ROOT_DIR = Path(__file__).parent
