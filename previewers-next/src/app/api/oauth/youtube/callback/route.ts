@@ -10,7 +10,9 @@ export async function GET(request: Request) {
   const state = searchParams.get("state");
   const error = searchParams.get("error");
   
-  const origin = new URL(request.url).origin;
+  const protocol = request.headers.get("x-forwarded-proto") || (request.url.startsWith("https") ? "https" : "http");
+  const host = request.headers.get("host");
+  const origin = host ? `${protocol}://${host}` : new URL(request.url).origin;
   const publicUrl = origin;
 
   if (error) return NextResponse.redirect(`${publicUrl}/?yt_oauth=error&reason=${error}`);

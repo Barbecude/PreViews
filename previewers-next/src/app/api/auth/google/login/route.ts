@@ -9,7 +9,9 @@ export async function GET(request: Request) {
 
   // Generate random state
   const state = crypto.randomUUID().replace(/-/g, "").slice(0, 24);
-  const origin = new URL(request.url).origin;
+  const protocol = request.headers.get("x-forwarded-proto") || (request.url.startsWith("https") ? "https" : "http");
+  const host = request.headers.get("host");
+  const origin = host ? `${protocol}://${host}` : new URL(request.url).origin;
 
   try {
     await sql`
