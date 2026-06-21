@@ -94,8 +94,9 @@ export async function GET(request: Request) {
             videos = EXCLUDED.videos,
             updated_at = EXCLUDED.updated_at
         `;
-      } catch (e) {
+      } catch (e: any) {
         console.error("Failed to fetch channel analytics during callback", e);
+        return NextResponse.redirect(`${publicUrl}/?yt_oauth=error&reason=youtube_api_failed_or_no_channel`);
       }
     }
 
